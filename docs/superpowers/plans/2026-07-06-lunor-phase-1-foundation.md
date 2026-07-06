@@ -1146,7 +1146,7 @@ Note: the Windows dbPath default uses `APPDATA` per spec Section 4. The static r
 **Interfaces:**
 - Produces: Vite app that builds to `packages/web/dist`; dev server proxies `/api` to `localhost:3333`; `api<T>(path, init?)` fetch helper; design tokens as CSS variables.
 
-- [ ] **Step 1: Package files**
+- [x] **Step 1: Package files**
 
 `packages/web/package.json`:
 ```json
@@ -1196,7 +1196,7 @@ export default defineConfig({
 </html>
 ```
 
-- [ ] **Step 2: Tokens and entry**
+- [x] **Step 2: Tokens and entry**
 
 `packages/web/src/index.css` (tokens from design.md Section 3; Geist loaded as self-hosted files in Phase 5 polish, system fallback until then):
 ```css
@@ -1248,9 +1248,9 @@ createRoot(document.getElementById("root")!).render(
 
 (`App.tsx` arrives in Task 10; create a placeholder `export function App() { return <div>Lunor</div>; }` so the build passes.)
 
-- [ ] **Step 3: Verify** - `pnpm install && pnpm --filter @lunor/web build` → dist/ produced. `pnpm --filter @lunor/web typecheck` → clean.
+- [x] **Step 3: Verify** - `pnpm install && pnpm --filter @lunor/web build` → dist/ produced. `pnpm --filter @lunor/web typecheck` → clean.
 
-- [ ] **Step 4: Commit** - `git commit -am "feat(web): vite react scaffold with design tokens"`
+- [x] **Step 4: Commit** - `git commit -am "feat(web): vite react scaffold with design tokens"`
 
 ---
 
