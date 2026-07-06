@@ -165,7 +165,7 @@ Edit Note
 
 Delete Repo is deferred to v1.1 (see FR9 and Decisions Log D4).
 
-Each card can show a hover preview with repo summary, stack, last modified date, dependency size, git status, and notes.
+Clicking a card opens a detail side panel with repo note, stack, last modified date, dependency size, git status, and actions; hover shows only a full-path tooltip (D11, see `docs/design.md`).
 
 ---
 
@@ -653,7 +653,7 @@ Each card should show:
 - Pinned state
 - Quick actions
 
-Hover/card detail should show:
+Detail side panel (opened on click; D11) should show:
 
 - User note
 - Full path
@@ -1188,7 +1188,7 @@ Repo card:
 - Git status
 - Quick action buttons
 
-Hover overlay:
+Detail side panel (D11):
 
 - Note (AI summary in V2)
 - Full path
@@ -1464,3 +1464,7 @@ Lunor should become the first place a developer opens before starting work on an
 | D8 | Nested repo scanning off by default, behind advanced setting | Predictable scan results and performance |
 | D9 | No automatic scan on startup in MVP; manual triggers only | User control, avoids surprise disk churn; scheduled scan is V2 |
 | D10 | Product renamed from "Nimbar" to "Lunor"; CLI is `lunor`, port stays 3333 | Owner decision (2026-07-06) |
+| D11 | Repo detail is a click side panel; hover shows only a path tooltip | Hover overlays misfire, exclude keyboard/touch, cannot host note editing (`docs/design.md`) |
+| D12 | Browse sections use cards; All Repos is a virtualized dense list with grid toggle | Cards do not scale to 1,000 repos (`docs/design.md`) |
+| D13 | Dark dev-tool visual direction, single indigo accent, minimal motion | Calm daily instrument; fits name and audience (`docs/design.md`) |
+| D14 | Geist + Geist Mono typography | Dev-tool optimized, tabular numerals (`docs/design.md`) |
