@@ -334,7 +334,7 @@ git add -A && git commit -m "feat(server): sqlite schema and connection"
 **Interfaces:**
 - Produces (from `@lunor/shared`): `ScanFolder`, `Repo`, `ScanStatus` zod schemas + types; `CreateScanFolderBody = { path: string }`; `UpdateScanFolderBody = { isEnabled?: boolean }`; `ErrorEnvelope = { error: { code: string; message: string; hint?: string } }`.
 
-- [ ] **Step 1: Failing test**
+- [x] **Step 1: Failing test**
 
 `packages/server/test/contracts.test.ts`:
 ```ts
@@ -360,9 +360,9 @@ describe("contracts", () => {
 });
 ```
 
-- [ ] **Step 2: Run, verify fail** - `pnpm --filter @lunor/server test` → FAIL (no exports).
+- [x] **Step 2: Run, verify fail** - `pnpm --filter @lunor/server test` → FAIL (no exports).
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `packages/shared/src/index.ts`:
 ```ts
@@ -407,9 +407,9 @@ export type RepoT = z.infer<typeof Repo>;
 export type ScanStatusT = z.infer<typeof ScanStatus>;
 ```
 
-- [ ] **Step 4: Run, verify pass** - `pnpm --filter @lunor/server test` → PASS.
+- [x] **Step 4: Run, verify pass** - `pnpm --filter @lunor/server test` → PASS.
 
-- [ ] **Step 5: Commit** - `git add -A && git commit -m "feat(shared): zod API contracts"`
+- [x] **Step 5: Commit** - `git add -A && git commit -m "feat(shared): zod API contracts"`
 
 ---
 
