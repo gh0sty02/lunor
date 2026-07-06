@@ -16,7 +16,7 @@ export function Dashboard() {
   const [searchInput, setSearchInput] = useState(search.q);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [view, setView] = useState<"list" | "grid">(
-    localStorage.getItem("lunor-view") === "grid" ? "grid" : "list",
+    localStorage.getItem("lunor-view") === "list" ? "list" : "grid",
   );
   const searchRef = useRef<HTMLInputElement>(null);
   const folders = useQuery({
