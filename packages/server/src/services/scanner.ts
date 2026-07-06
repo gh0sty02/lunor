@@ -76,7 +76,7 @@ export async function discoverRepos(
         else if (!ignore.has(entry.name)) subdirs.push(join(dir, entry.name));
         continue;
       }
-      if (entry.isFile() && entry.name in MARKERS) {
+      if (entry.isFile() && Object.hasOwn(MARKERS, entry.name)) {
         markerFiles.add(entry.name);
       }
     }
