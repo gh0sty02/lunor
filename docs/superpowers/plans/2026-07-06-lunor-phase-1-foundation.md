@@ -54,7 +54,7 @@ packages/web/…                    # Vite app: onboarding + dashboard list
 **Interfaces:**
 - Produces: workspace where `pnpm -r typecheck` and `pnpm --filter @lunor/server test` run.
 
-- [ ] **Step 1: Root files**
+- [x] **Step 1: Root files**
 
 `package.json`:
 ```json
@@ -93,7 +93,7 @@ packages:
 { "formatter": { "indentStyle": "space", "indentWidth": 2 }, "linter": { "enabled": true } }
 ```
 
-- [ ] **Step 2: shared package**
+- [x] **Step 2: shared package**
 
 `packages/shared/package.json`:
 ```json
@@ -115,7 +115,7 @@ packages:
 export {};
 ```
 
-- [ ] **Step 3: server package**
+- [x] **Step 3: server package**
 
 `packages/server/package.json`:
 ```json
@@ -144,12 +144,12 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({ test: { environment: "node" } });
 ```
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 Run: `pnpm install && pnpm typecheck`
 Expected: both packages typecheck with no errors.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add -A && git commit -m "chore: scaffold pnpm workspace (shared, server)"
