@@ -519,7 +519,7 @@ export function buildApp(opts: { dbPath: string }) {
 - Produces: `GET /api/scan-folders` → `ScanFolderT[]`; `POST /api/scan-folders` (body `CreateScanFolderBody`, 201 or 409 DUPLICATE / 400 NOT_A_DIRECTORY); `PATCH /api/scan-folders/:id` (body `UpdateScanFolderBody`); `DELETE /api/scan-folders/:id` (also detaches its repos).
 - Consumes: `ApiError`, `buildApp` decorations (Task 4); contracts (Task 3).
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
 `packages/server/test/scan-folders.test.ts`:
 ```ts
@@ -568,9 +568,9 @@ describe("scan-folders", () => {
 });
 ```
 
-- [ ] **Step 2: Run, verify fail** → FAIL (404s).
+- [x] **Step 2: Run, verify fail** → FAIL (404s).
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `packages/server/src/routes/scan-folders.ts`:
 ```ts
@@ -656,9 +656,9 @@ if (err instanceof ZodError)
 
 Detached repos (scanFolderId null) are excluded from `GET /api/repos` by Task 7's query - the dashboard never shows repos whose scan folder was removed (PRD Section 8).
 
-- [ ] **Step 4: Run, verify pass** → PASS (all 4 tests).
+- [x] **Step 4: Run, verify pass** → PASS (all 4 tests).
 
-- [ ] **Step 5: Commit** - `git commit -am "feat(server): scan folder CRUD with path validation"`
+- [x] **Step 5: Commit** - `git commit -am "feat(server): scan folder CRUD with path validation"`
 
 ---
 

@@ -1,5 +1,7 @@
 import Fastify from "fastify";
+import { ZodError } from "zod";
 import { type Db, type OpenDbResult, openDb } from "./db/index.js";
+import { scanFolderRoutes } from "./routes/scan-folders.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -26,6 +28,7 @@ export function buildApp(opts: { dbPath: string }) {
   app.decorate("sqlite", sqlite);
 
   app.get("/api/health", async () => ({ ok: true }));
+  app.register(scanFolderRoutes);
 
   app.setNotFoundHandler((_req, reply) =>
     reply
@@ -33,6 +36,10 @@ export function buildApp(opts: { dbPath: string }) {
       .send({ error: { code: "NOT_FOUND", message: "Route not found" } }),
   );
   app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof ZodError)
+      return reply.status(400).send({
+        error: { code: "VALIDATION", message: err.issues[0]?.message ?? "Invalid body" },
+      });
     if (err instanceof ApiError)
       return reply.status(err.status).send({
         error: { code: err.code, message: err.message, hint: err.hint },
