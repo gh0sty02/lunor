@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
 
-export function tmpDb() {
+function tmpDb() {
   return join(mkdtempSync(join(tmpdir(), "lunor-")), "t.db");
 }
 

@@ -1,7 +1,10 @@
-import Database from "better-sqlite3";
-import { drizzle } from "drizzle-orm/better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import Database from "better-sqlite3";
+import {
+  type BetterSQLite3Database,
+  drizzle,
+} from "drizzle-orm/better-sqlite3";
 import * as schema from "./schema.js";
 
 const DDL = `
@@ -32,7 +35,12 @@ CREATE INDEX IF NOT EXISTS idx_dep_folders_repo ON dependency_folders(repo_id);
 CREATE INDEX IF NOT EXISTS idx_events_repo ON repo_events(repo_id, created_at);
 `;
 
-export function openDb(path: string) {
+export type OpenDbResult = {
+  db: BetterSQLite3Database<typeof schema>;
+  sqlite: ReturnType<typeof Database>;
+};
+
+export function openDb(path: string): OpenDbResult {
   mkdirSync(dirname(path), { recursive: true });
   const sqlite = new Database(path);
   sqlite.pragma("journal_mode = WAL");

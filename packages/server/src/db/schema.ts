@@ -34,7 +34,9 @@ export const repos = sqliteTable("repos", {
 
 export const dependencyFolders = sqliteTable("dependency_folders", {
   id: text("id").primaryKey(),
-  repoId: text("repo_id").notNull().references(() => repos.id),
+  repoId: text("repo_id")
+    .notNull()
+    .references(() => repos.id),
   path: text("path").notNull(),
   type: text("type").notNull(),
   sizeBytes: integer("size_bytes"),
@@ -43,7 +45,9 @@ export const dependencyFolders = sqliteTable("dependency_folders", {
 
 export const repoEvents = sqliteTable("repo_events", {
   id: text("id").primaryKey(),
-  repoId: text("repo_id").notNull().references(() => repos.id),
+  repoId: text("repo_id")
+    .notNull()
+    .references(() => repos.id),
   eventType: text("event_type").notNull(),
   metadataJson: text("metadata_json"),
   createdAt: text("created_at").notNull(),
