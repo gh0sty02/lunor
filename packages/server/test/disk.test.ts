@@ -2,7 +2,11 @@ import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { detectDepFolders, dirSize } from "../src/services/disk.js";
+import {
+  detectDepFolders,
+  dirSize,
+  sizeRepoAndDeps,
+} from "../src/services/disk.js";
 
 function repoFixture() {
   const repo = mkdtempSync(join(tmpdir(), "lunor-repo-"));
@@ -34,5 +38,20 @@ describe("disk", () => {
       ]),
     );
     expect(found.some((folder) => folder.type === "src")).toBe(false);
+  });
+
+  it("sizeRepoAndDeps computes total and per-dep-folder sizes in one walk", async () => {
+    const repo = repoFixture();
+    const depFolders = await detectDepFolders(repo);
+    const { totalBytes, depSizes } = await sizeRepoAndDeps(repo, depFolders);
+
+    const nodeModules = depFolders.find((d) => d.type === "node_modules");
+    if (!nodeModules) throw new Error("fixture missing node_modules");
+    expect(depSizes.get(nodeModules.path)).toBe(5000);
+    expect(totalBytes).toBeGreaterThanOrEqual(6000);
+    expect(totalBytes).toBeLessThan(20000);
+
+    const plainDirSize = await dirSize(repo);
+    expect(totalBytes).toBe(plainDirSize);
   });
 });
