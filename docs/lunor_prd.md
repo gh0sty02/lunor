@@ -820,6 +820,27 @@ This data powers stale/active classification.
 
 ---
 
+### FR12: Folder Picker (added 2026-07-06, D15)
+
+The user should never be forced to type an absolute path to add a scan folder.
+
+Requirements:
+
+- Backend exposes `GET /api/fs/browse?path=<abs>` returning subdirectories of the given path (read-only; directories only; hidden directories excluded; permission errors returned as an empty list with a warning flag).
+- Default browse roots: the user's home directory, plus platform mounts (`/mnt/*` on WSL, drive roots on Windows).
+- The endpoint never lists files, never follows symlinks, and performs no writes.
+- Frontend renders a modal picker with breadcrumbs and folder navigation, used in onboarding and in folder management.
+- A manual path text input remains available as an advanced fallback.
+- The selected path is validated server-side exactly as before (`POST /api/scan-folders` rules are unchanged).
+
+Acceptance criteria:
+
+- User can add a scan folder without typing any path.
+- Picker cannot navigate into unreadable directories (shows a permission notice instead of failing).
+- Known UX debt is tracked in `docs/lunor-ux-debt.md` with phase ownership (D16).
+
+---
+
 ## 15. Non-Functional Requirements
 
 ### Performance
@@ -1468,3 +1489,5 @@ Lunor should become the first place a developer opens before starting work on an
 | D12 | Browse sections use cards; All Repos is a virtualized dense list with grid toggle | Cards do not scale to 1,000 repos (`docs/design.md`) |
 | D13 | Dark dev-tool visual direction, single indigo accent, minimal motion | Calm daily instrument; fits name and audience (`docs/design.md`) |
 | D14 | Geist + Geist Mono typography | Dev-tool optimized, tabular numerals (`docs/design.md`) |
+| D15 | Scan folders are added via a server-driven folder picker (`GET /api/fs/browse`); manual path input demoted to advanced fallback | Typing absolute paths is error-prone, bad UX (FR12) |
+| D16 | UX debt is tracked in `docs/lunor-ux-debt.md`; each item has a phase owner; quick fixes and folder management pulled into Phase 2 | Prevents silent accumulation of bad UX practices |
