@@ -44,58 +44,48 @@ export function FolderMultiSelect({
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:border-[var(--border-strong)]"
-        style={{
-          background: "var(--surface-2)",
-          border: "1px solid var(--border)",
-        }}
-        onClick={() => setOpen((v) => !v)}
+        className="inline-flex min-w-[132px] items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-[13px] hover:border-[var(--border-strong)]"
+        onClick={() => setOpen((value) => !value)}
       >
-        <FolderOpen size={15} style={{ color: "var(--text-2)" }} />
-        {label}
-        <ChevronDown size={14} style={{ color: "var(--text-2)" }} />
+        <span className="inline-flex min-w-0 items-center gap-2">
+          <FolderOpen size={14} style={{ color: "var(--text-2)" }} />
+          <span className="truncate">{label}</span>
+        </span>
+        <ChevronDown size={13} style={{ color: "var(--text-3)" }} />
       </button>
       {open ? (
-        <div
-          className="absolute left-0 top-full z-50 mt-2 w-72 rounded-xl p-2"
-          style={{
-            background: "var(--surface-2)",
-            border: "1px solid var(--border)",
-            boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
-          }}
-        >
+        <div className="menu-surface surface-pop absolute left-0 top-full z-50 mt-2 w-80 rounded-[10px] bg-[var(--surface-2)] p-2">
           {folders.length === 0 ? (
             <p className="p-2 text-xs" style={{ color: "var(--text-2)" }}>
-              No scan folders yet.
+              No scan folders yet. Add a folder to start indexing repos.
             </p>
           ) : (
-            folders.map((folder) => (
-              <button
-                key={folder.id}
-                type="button"
-                className="flex w-full items-center gap-2 rounded-lg p-2 text-left text-xs hover:bg-[var(--surface-3)]"
-                onClick={() => toggle(folder.id)}
-              >
-                <span
-                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-                  style={{
-                    borderColor: selected.includes(folder.id)
-                      ? "var(--accent)"
-                      : "var(--border-strong)",
-                    background: selected.includes(folder.id)
-                      ? "var(--accent)"
-                      : "transparent",
-                  }}
+            folders.map((folder) => {
+              const isSelected = selected.includes(folder.id);
+              return (
+                <button
+                  key={folder.id}
+                  type="button"
+                  className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-xs hover:bg-[var(--surface-3)]"
+                  onClick={() => toggle(folder.id)}
                 >
-                  {selected.includes(folder.id) ? (
-                    <Check size={11} color="var(--bg)" />
-                  ) : null}
-                </span>
-                <span className="min-w-0 flex-1 truncate font-mono">
-                  {folder.path}
-                </span>
-              </button>
-            ))
+                  <span
+                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                    style={{
+                      borderColor: isSelected
+                        ? "var(--accent)"
+                        : "var(--border-strong)",
+                      background: isSelected ? "var(--accent)" : "transparent",
+                    }}
+                  >
+                    {isSelected ? <Check size={11} color="var(--bg)" /> : null}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-mono text-[12px]">
+                    {folder.path}
+                  </span>
+                </button>
+              );
+            })
           )}
         </div>
       ) : null}

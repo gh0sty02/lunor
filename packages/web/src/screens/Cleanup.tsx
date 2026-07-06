@@ -5,6 +5,9 @@ import type {
 } from "@lunor/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { motion } from "framer-motion";
+import { HardDrive, Layers3, Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { api } from "../api/client.js";
 import { AppHeader } from "../components/AppHeader.js";
@@ -48,91 +51,65 @@ export function Cleanup() {
     <main className="min-h-screen pb-12">
       <AppHeader title="Cleanup" />
       <ScanStrip />
-      <section className="mx-auto grid max-w-[1400px] gap-4 px-6 py-6 md:grid-cols-3">
-        <div
-          className="rounded-2xl p-4"
-          style={{ background: "var(--surface-1)" }}
-        >
-          <p
-            className="text-xs uppercase tracking-[0.22em]"
-            style={{ color: "var(--text-2)" }}
-          >
-            Total Repo Size
-          </p>
-          <p className="mt-3 text-2xl font-semibold">
-            {fmtSize(summary.data?.totalSizeBytes ?? null)}
-          </p>
+      <section className="mx-auto max-w-[1400px] space-y-8 px-6 py-6">
+        <div className="grid gap-4 md:grid-cols-3">
+          <MetricCard
+            icon={<HardDrive size={15} />}
+            label="Repo size"
+            value={fmtSize(summary.data?.totalSizeBytes ?? null)}
+          />
+          <MetricCard
+            icon={<Layers3 size={15} />}
+            label="Dependency weight"
+            value={fmtSize(summary.data?.totalDepsBytes ?? null)}
+          />
+          <MetricCard
+            icon={<Trash2 size={15} />}
+            label="Candidates"
+            value={String(summary.data?.candidateCount ?? 0)}
+          />
         </div>
-        <div
-          className="rounded-2xl p-4"
-          style={{ background: "var(--surface-1)" }}
-        >
-          <p
-            className="text-xs uppercase tracking-[0.22em]"
-            style={{ color: "var(--text-2)" }}
-          >
-            Dependency Weight
-          </p>
-          <p className="mt-3 text-2xl font-semibold">
-            {fmtSize(summary.data?.totalDepsBytes ?? null)}
-          </p>
-        </div>
-        <div
-          className="rounded-2xl p-4"
-          style={{ background: "var(--surface-1)" }}
-        >
-          <p
-            className="text-xs uppercase tracking-[0.22em]"
-            style={{ color: "var(--text-2)" }}
-          >
-            Candidates
-          </p>
-          <p className="mt-3 text-2xl font-semibold">
-            {summary.data?.candidateCount ?? 0}
-          </p>
-        </div>
-      </section>
-      <section className="mx-auto max-w-[1400px] px-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.22em]">
-            Ranked Candidates
-          </h2>
-        </div>
-        {(candidates.data ?? []).length === 0 ? (
-          <p
-            className="mt-4 rounded-2xl p-8 text-center text-sm"
-            style={{ color: "var(--text-2)", background: "var(--surface-1)" }}
-          >
-            No cleanup candidates right now. Repos show up here once they go
-            stale with sizable dependency folders.
-          </p>
-        ) : (
-          <div className="fade-scroll mt-4 flex gap-4 overflow-x-auto pb-2">
-            {(candidates.data ?? []).map((candidate) => (
-              <div key={candidate.repo.id} className="space-y-3">
-                <RepoCard repo={candidate.repo} from="/cleanup" />
-                <div
-                  className="rounded-xl p-3 text-xs"
-                  style={{
-                    background: "var(--surface-1)",
-                    color: "var(--text-2)",
-                  }}
-                >
-                  <p>{candidate.staleDays} stale days</p>
-                  <p>{candidate.depFolders.length} dependency folders</p>
-                  <button
-                    type="button"
-                    className="mt-3 rounded-lg px-3 py-2 text-sm"
-                    style={{ border: "1px solid var(--border)" }}
-                    onClick={() => setDialogRepoId(candidate.repo.id)}
-                  >
-                    Clean
-                  </button>
-                </div>
-              </div>
-            ))}
+
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-[13px] font-semibold leading-5">
+              Ranked candidates
+            </h2>
+            <p className="mt-1 text-xs" style={{ color: "var(--text-2)" }}>
+              Review stale repos with sizable dependency folders before deleting
+              anything from disk.
+            </p>
           </div>
-        )}
+          {(candidates.data ?? []).length === 0 ? (
+            <p
+              className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] p-8 text-center text-sm"
+              style={{ color: "var(--text-2)" }}
+            >
+              No cleanup candidates right now. Lunor will list stale repos with
+              sizable dependency folders here.
+            </p>
+          ) : (
+            <motion.div
+              layout
+              className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {(candidates.data ?? []).map((candidate) => (
+                <RepoCard
+                  key={candidate.repo.id}
+                  repo={candidate.repo}
+                  from="/cleanup"
+                  variant="cleanup"
+                  staleDays={candidate.staleDays}
+                  depFolderCount={candidate.depFolders.length}
+                  onClean={() => setDialogRepoId(candidate.repo.id)}
+                />
+              ))}
+            </motion.div>
+          )}
+        </section>
       </section>
       {search.repo ? (
         <SidePanel
@@ -155,5 +132,28 @@ export function Cleanup() {
         />
       ) : null}
     </main>
+  );
+}
+
+function MetricCard({
+  icon,
+  label,
+  value,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] p-4">
+      <div
+        className="flex items-center gap-2 text-xs"
+        style={{ color: "var(--text-2)" }}
+      >
+        {icon}
+        {label}
+      </div>
+      <p className="mt-3 text-2xl font-semibold">{value}</p>
+    </div>
   );
 }

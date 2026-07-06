@@ -1,7 +1,8 @@
 import type { RepoT, ScanFolderT } from "@lunor/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { api } from "../api/client.js";
 import { AppHeader } from "../components/AppHeader.js";
 import { FilterBar } from "../components/FilterBar.js";
@@ -10,13 +11,15 @@ import { RepoList } from "../components/RepoList.js";
 import { ScanStrip } from "../components/ScanStrip.js";
 import { SidePanel } from "../components/SidePanel.js";
 
+const PREVIEW_LIMIT = 4;
+
 export function Dashboard() {
   const search = useSearch({ from: "/" });
   const navigate = useNavigate({ from: "/" });
   const [searchInput, setSearchInput] = useState(search.q);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [view, setView] = useState<"list" | "grid">(
-    localStorage.getItem("lunor-view") === "list" ? "list" : "grid",
+    localStorage.getItem("lunor-view") === "grid" ? "grid" : "list",
   );
   const searchRef = useRef<HTMLInputElement>(null);
   const folders = useQuery({
@@ -61,11 +64,13 @@ export function Dashboard() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       if (searchInput !== search.q) {
-        navigate({
-          search: (current) => ({ ...current, q: searchInput }),
+        startTransition(() => {
+          navigate({
+            search: (current) => ({ ...current, q: searchInput }),
+          });
         });
       }
-    }, 200);
+    }, 180);
     return () => window.clearTimeout(timer);
   }, [navigate, search.q, searchInput]);
 
@@ -127,44 +132,11 @@ export function Dashboard() {
   for (const repo of cleanup.data ?? []) repoMap.set(repo.id, repo);
 
   const currentRepo = search.repo ? (repoMap.get(search.repo) ?? null) : null;
-  const renderSection = (title: string, items: RepoT[] | undefined) => {
-    if (!items || items.length === 0) return null;
-    return (
-      <section className="space-y-4">
-        <h2
-          className="text-sm font-semibold uppercase tracking-[0.22em]"
-          style={{ color: "var(--text-2)" }}
-        >
-          {title}
-        </h2>
-        <div className="fade-scroll flex gap-4 overflow-x-auto pb-2">
-          {items.map((repo) => (
-            <RepoCard key={repo.id} repo={repo} from="/" />
-          ))}
-        </div>
-      </section>
-    );
-  };
-
   return (
     <main className="min-h-screen pb-12">
-      <AppHeader
-        title="Dashboard"
-        action={
-          <button
-            type="button"
-            onClick={() =>
-              api("/api/scan-folders/scan-all", { method: "POST" })
-            }
-            className="rounded-xl px-4 py-2 text-sm font-medium hover:opacity-90"
-            style={{ background: "var(--accent)", color: "var(--bg)" }}
-          >
-            Scan All
-          </button>
-        }
-      />
+      <AppHeader title="Dashboard" />
       <ScanStrip />
-      <section className="mx-auto max-w-[1400px] space-y-10 px-6 py-6">
+      <section className="mx-auto max-w-[1400px] space-y-8 px-6 py-6">
         <FilterBar
           search={{
             q: searchInput,
@@ -184,21 +156,61 @@ export function Dashboard() {
             navigate({ search: (current) => ({ ...current, folder }) })
           }
         />
-        {renderSection("Pinned", pinned.data)}
-        {renderSection("Recently Modified", modified.data)}
-        {renderSection("Recently Opened", opened.data)}
-        {renderSection("Cleanup Candidates", cleanup.data)}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2
-              className="text-sm font-semibold uppercase tracking-[0.22em]"
-              style={{ color: "var(--text-2)" }}
-            >
-              All Repos
-            </h2>
+        <PreviewSection
+          title="Pinned"
+          items={pinned.data}
+          actionLabel="Show pinned"
+          onShowMore={() =>
+            navigate({
+              search: (current) => ({ ...current, filter: "pinned" }),
+            })
+          }
+        />
+        <PreviewSection
+          title="Recently modified"
+          items={modified.data}
+          actionLabel="Show all modified"
+          onShowMore={() =>
+            navigate({
+              search: (current) => ({
+                ...current,
+                filter: "recently-modified",
+                sort: "recently-modified",
+              }),
+            })
+          }
+        />
+        <PreviewSection
+          title="Recently opened"
+          items={opened.data}
+          actionLabel="Show all opened"
+          onShowMore={() =>
+            navigate({
+              search: (current) => ({
+                ...current,
+                filter: "recently-opened",
+                sort: "recently-opened",
+              }),
+            })
+          }
+        />
+        <PreviewSection
+          title="Cleanup candidates"
+          items={cleanup.data}
+          actionLabel="Review cleanup"
+          onShowMore={() => navigate({ to: "/cleanup", search: { repo: "" } })}
+        />
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[13px] font-semibold leading-5">All repos</h2>
+              <p className="mt-1 text-xs" style={{ color: "var(--text-2)" }}>
+                Search, scan, and repo state stay in one place.
+              </p>
+            </div>
             <button
               type="button"
-              className="rounded-xl border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--border-strong)]"
+              className="rounded-md border border-[var(--border)] px-3 py-2 text-[13px] hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]"
               onClick={() =>
                 setView((current) => (current === "list" ? "grid" : "list"))
               }
@@ -208,10 +220,10 @@ export function Dashboard() {
           </div>
           {list.length === 0 ? (
             <p
-              className="rounded-2xl p-8 text-center"
-              style={{ color: "var(--text-2)", background: "var(--surface-1)" }}
+              className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] p-8 text-center text-sm"
+              style={{ color: "var(--text-2)" }}
             >
-              Nothing matches. Try clearing filters or search.
+              Nothing matches. Clear a filter or search for a different repo.
             </p>
           ) : view === "list" ? (
             <RepoList
@@ -225,17 +237,14 @@ export function Dashboard() {
               }
             />
           ) : (
-            <div
-              className="grid gap-4"
-              style={{
-                gridTemplateColumns:
-                  "repeat(auto-fill, minmax(288px, max-content))",
-              }}
+            <motion.div
+              layout
+              className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3"
             >
               {list.map((repo) => (
                 <RepoCard key={repo.id} repo={repo} from="/" />
               ))}
-            </div>
+            </motion.div>
           )}
         </section>
       </section>
@@ -252,5 +261,64 @@ export function Dashboard() {
         />
       ) : null}
     </main>
+  );
+}
+
+function PreviewSection({
+  title,
+  items,
+  note,
+  actionLabel,
+  onShowMore,
+}: {
+  title: string;
+  items: RepoT[] | undefined;
+  note?: string;
+  actionLabel?: string;
+  onShowMore?: () => void;
+}) {
+  if (!items || items.length === 0) return null;
+  const visibleItems = items.slice(0, PREVIEW_LIMIT);
+  const hasMore = items.length > PREVIEW_LIMIT && actionLabel && onShowMore;
+
+  return (
+    <motion.section
+      layout
+      className="space-y-3"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+    >
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <h2 className="text-[13px] font-semibold leading-5">{title}</h2>
+          {note ? (
+            <p className="mt-1 text-xs" style={{ color: "var(--text-2)" }}>
+              {note}
+            </p>
+          ) : null}
+        </div>
+        {items.length > PREVIEW_LIMIT ? (
+          <span className="text-xs" style={{ color: "var(--text-3)" }}>
+            {items.length} repos
+          </span>
+        ) : null}
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3">
+        {visibleItems.map((repo) => (
+          <RepoCard key={repo.id} repo={repo} from="/" />
+        ))}
+        {hasMore ? (
+          <button
+            type="button"
+            className="motion-press flex min-h-[188px] items-center justify-center rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--surface-1)] px-4 text-sm font-medium hover:bg-[var(--surface-2)]"
+            style={{ color: "var(--text-2)" }}
+            onClick={onShowMore}
+          >
+            {actionLabel}
+          </button>
+        ) : null}
+      </div>
+    </motion.section>
   );
 }

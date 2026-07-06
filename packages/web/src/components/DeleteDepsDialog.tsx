@@ -1,5 +1,6 @@
 import type { DeleteDepsResultT, DepFolderT } from "@lunor/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { LoaderCircle } from "lucide-react";
 import { useEffect } from "react";
 import { api } from "../api/client.js";
 import { fmtSize } from "../lib/format.js";
@@ -30,13 +31,16 @@ export function DeleteDepsDialog({
     onSuccess: (result) => {
       qc.invalidateQueries();
       if (result.failed.length > 0) {
-        toast(`Deleted with ${result.failed.length} failure(s).`);
+        toast(
+          "Could not delete dependencies. Check permissions and try again.",
+        );
       } else {
-        toast(`Freed ${fmtSize(result.freedBytes)}.`);
+        toast("Dependencies deleted.");
       }
       onDone();
     },
-    onError: (error) => toast(error.message),
+    onError: () =>
+      toast("Could not delete dependencies. Check permissions and try again."),
   });
 
   useEffect(() => {
@@ -48,22 +52,21 @@ export function DeleteDepsDialog({
   }, [onClose]);
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Escape is handled by the window keydown listener above
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 px-4"
-      onClick={onClose}
-    >
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: stopPropagation only, no independent action */}
-      <div
-        className="w-full max-w-2xl rounded-2xl p-6"
-        style={{
-          background: "var(--surface-2)",
-          border: "1px solid var(--border)",
-          boxShadow: "0 20px 80px rgba(0,0,0,0.45)",
-        }}
-        onClick={(event) => event.stopPropagation()}
+    <>
+      <button
+        type="button"
+        aria-label="Close confirmation"
+        tabIndex={-1}
+        className="modal-backdrop fixed inset-0 z-50 border-0 bg-black/75 p-0"
+        onClick={onClose}
+      />
+      <dialog
+        open
+        aria-modal="true"
+        aria-labelledby="delete-deps-title"
+        className="modal-surface surface-pop fixed left-1/2 top-1/2 z-50 m-0 max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-[10px] bg-[var(--surface-2)] p-6"
       >
-        <h2 className="text-xl font-semibold">
+        <h2 id="delete-deps-title" className="text-xl font-semibold">
           Permanently delete dependencies
         </h2>
         <p className="mt-2 text-sm" style={{ color: "var(--text-2)" }}>
@@ -74,8 +77,7 @@ export function DeleteDepsDialog({
           {folders.map((folder) => (
             <li
               key={folder.id}
-              className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm"
-              style={{ background: "var(--surface-1)" }}
+              className="flex items-center gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
             >
               <span className="rounded-full px-2 py-0.5 font-mono text-xs">
                 {folder.type}
@@ -89,10 +91,7 @@ export function DeleteDepsDialog({
             </li>
           ))}
         </ul>
-        <div
-          className="mt-5 flex items-center justify-between rounded-xl px-4 py-3"
-          style={{ background: "var(--surface-1)" }}
-        >
+        <div className="mt-5 flex items-center justify-between rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] px-4 py-3">
           <span className="text-sm" style={{ color: "var(--text-2)" }}>
             Total
           </span>
@@ -101,24 +100,28 @@ export function DeleteDepsDialog({
         <div className="mt-6 flex justify-end gap-3">
           <button
             type="button"
-            className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm hover:border-[var(--border-strong)]"
+            className="rounded-md border border-[var(--border)] px-4 py-2 text-sm hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
             onClick={onClose}
           >
             Cancel
           </button>
           <button
             type="button"
-            className="rounded-lg px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-60"
-            style={{ background: "var(--danger)", color: "#130b0b" }}
+            className="inline-flex items-center gap-2 rounded-md bg-[var(--danger)] px-4 py-2 text-sm font-medium text-[#190d0d] disabled:opacity-60"
             onClick={() => remove.mutate()}
             disabled={remove.isPending}
           >
-            {remove.isPending
-              ? "Deleting..."
-              : `Permanently delete ${fmtSize(total)}`}
+            {remove.isPending ? (
+              <>
+                <LoaderCircle size={14} className="animate-spin" />
+                Deleting
+              </>
+            ) : (
+              `Permanently delete ${fmtSize(total)}`
+            )}
           </button>
         </div>
-      </div>
-    </div>
+      </dialog>
+    </>
   );
 }

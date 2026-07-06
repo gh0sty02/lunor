@@ -3,12 +3,12 @@ import {
   AlertTriangle,
   Archive,
   ChevronDown,
-  Clock,
-  Flame,
+  Clock3,
   GitBranch,
   HardDrive,
   LayoutGrid,
   Link2Off,
+  Moon,
   Search,
   Star,
   Trash2,
@@ -48,20 +48,20 @@ const LABELS: Record<
 > = {
   all: "All",
   pinned: "Pinned",
-  "recently-opened": "Recently Opened",
-  "recently-modified": "Recently Modified",
+  "recently-opened": "Recently opened",
+  "recently-modified": "Recently modified",
   stale: "Stale",
   heavy: "Heavy",
-  "cleanup-candidates": "Cleanup Candidates",
+  "cleanup-candidates": "Cleanup candidates",
   archived: "Archived",
-  "no-remote": "No Remote",
+  "no-remote": "No remote",
   dirty: "Dirty",
   missing: "Missing",
-  size: "Size",
-  "deps-size": "Deps Size",
+  size: "Repo size",
+  "deps-size": "Dependency size",
   name: "Name",
-  "least-recently-opened": "Least Recently Opened",
-  "most-opened": "Most Opened",
+  "least-recently-opened": "Least opened",
+  "most-opened": "Most opened",
 };
 
 const PRIMARY_FILTERS = ["all", "pinned", "stale"] as const;
@@ -72,9 +72,9 @@ const ICONS: Record<
 > = {
   all: LayoutGrid,
   pinned: Star,
-  "recently-opened": Clock,
-  "recently-modified": Clock,
-  stale: Flame,
+  "recently-opened": Clock3,
+  "recently-modified": Clock3,
+  stale: Moon,
   heavy: HardDrive,
   "cleanup-candidates": Trash2,
   archived: Archive,
@@ -111,39 +111,28 @@ function FilterOverflow({
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium hover:border-[var(--border-strong)]"
+        className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium"
         style={{
-          border: activeIsOverflow
-            ? "1px solid var(--accent)"
-            : "1px solid var(--border)",
+          borderColor: activeIsOverflow ? "var(--accent)" : "var(--border)",
           background: activeIsOverflow ? "var(--accent-soft)" : "transparent",
           color: activeIsOverflow ? "var(--text-1)" : "var(--text-2)",
         }}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen((value) => !value)}
       >
-        {activeIsOverflow
-          ? LABELS[active as keyof typeof LABELS]
-          : "More filters"}
+        {activeIsOverflow ? LABELS[active as keyof typeof LABELS] : "More"}
         <ChevronDown size={13} />
       </button>
       {open ? (
-        <div
-          className="absolute left-0 top-full z-50 mt-2 w-56 rounded-xl p-1"
-          style={{
-            background: "var(--surface-2)",
-            border: "1px solid var(--border)",
-            boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
-          }}
-        >
+        <div className="menu-surface surface-pop absolute left-0 top-full z-20 mt-2 w-56 rounded-[10px] bg-[var(--surface-2)] p-1">
           {filters.map((filter) => {
             const Icon = ICONS[filter as keyof typeof ICONS];
             return (
               <button
                 key={filter}
                 type="button"
-                className="flex w-full items-center gap-2 rounded-lg p-2 text-left text-xs hover:bg-[var(--surface-3)]"
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs hover:bg-[var(--surface-3)]"
                 style={{
-                  color: filter === active ? "var(--accent)" : "var(--text-1)",
+                  color: filter === active ? "var(--text-1)" : "var(--text-2)",
                 }}
                 onClick={() => {
                   onChange(filter);
@@ -182,11 +171,11 @@ export function FilterBar({
   onFolderChange: (value: string) => void;
 }) {
   return (
-    <section className="space-y-4">
+    <section className="space-y-3">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="relative w-full">
+        <div className="relative min-w-0 flex-1">
           <Search
-            size={16}
+            size={15}
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
             style={{ color: "var(--text-3)" }}
           />
@@ -194,25 +183,21 @@ export function FilterBar({
             id="repo-search"
             value={search.q}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search repos, notes, paths"
-            className="w-full rounded-xl py-3 pl-10 pr-9 text-sm hover:border-[var(--border-strong)]"
-            style={{
-              background: "var(--surface-2)",
-              border: "1px solid var(--border)",
-            }}
+            placeholder="Search repos, paths, notes"
+            className="w-full rounded-md border border-[var(--border)] bg-[var(--surface-2)] py-2.5 pl-10 pr-9 text-[13px] hover:border-[var(--border-strong)] focus:border-[var(--accent)]"
           />
           {search.q ? (
             <button
               type="button"
               aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 hover:bg-[var(--surface-3)]"
+              className="absolute right-2 top-1/2 rounded p-1 -translate-y-1/2 hover:bg-[var(--surface-3)]"
               onClick={() => onSearchChange("")}
             >
               <X size={14} style={{ color: "var(--text-2)" }} />
             </button>
           ) : null}
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-2">
           <FolderMultiSelect
             folders={folders}
             value={search.folder}
@@ -221,11 +206,7 @@ export function FilterBar({
           <select
             value={search.sort}
             onChange={(event) => onSortChange(event.target.value)}
-            className="rounded-xl px-3 py-2 text-sm hover:border-[var(--border-strong)]"
-            style={{
-              background: "var(--surface-2)",
-              border: "1px solid var(--border)",
-            }}
+            className="rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-[13px] hover:border-[var(--border-strong)]"
           >
             {SORTS.map((sort) => (
               <option key={sort} value={sort}>
@@ -245,11 +226,9 @@ export function FilterBar({
               type="button"
               aria-pressed={active}
               onClick={() => onFilterChange(filter)}
-              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium hover:border-[var(--border-strong)]"
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium"
               style={{
-                border: active
-                  ? "1px solid var(--accent)"
-                  : "1px solid var(--border)",
+                borderColor: active ? "var(--accent)" : "var(--border)",
                 background: active ? "var(--accent-soft)" : "transparent",
                 color: active ? "var(--text-1)" : "var(--text-2)",
               }}

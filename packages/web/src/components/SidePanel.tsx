@@ -3,20 +3,23 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   ArchiveRestore,
-  Clock,
+  Clock3,
   Code2,
   Copy,
   FolderOpen,
   FolderX,
   HardDrive,
+  LoaderCircle,
   StickyNote,
   Terminal,
   Trash2,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { api } from "../api/client.js";
-import { activityLabel, fmtSize, rel } from "../lib/format.js";
+import { fmtSize, repoStateLabel } from "../lib/format.js";
+import { useRepoAction } from "../lib/useRepoAction.js";
 import { DeleteDepsDialog } from "./DeleteDepsDialog.js";
 import { toast } from "./Toaster.js";
 
@@ -26,10 +29,6 @@ type RepoEvent = {
   metadataJson: string | null;
   createdAt: string;
 };
-
-async function triggerAction(repoId: string, action: string) {
-  await api(`/api/repos/${repoId}/${action}`, { method: "POST" });
-}
 
 export function SidePanel({
   repo,
@@ -45,6 +44,7 @@ export function SidePanel({
   const qc = useQueryClient();
   const [note, setNote] = useState(repo?.note ?? "");
   const [showDelete, setShowDelete] = useState(false);
+  const repoAction = useRepoAction(repoId);
 
   useEffect(() => {
     setNote(repo?.note ?? "");
@@ -52,16 +52,23 @@ export function SidePanel({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (showDelete) return;
       if (event.key === "Escape") onClose();
     };
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [onClose, showDelete]);
 
   const events = useQuery({
     queryKey: ["repo-events", repoId],
     queryFn: () => api<RepoEvent[]>(`/api/repos/${repoId}/events`),
     enabled: repoId.length > 0,
+    refetchInterval: 1500,
   });
   const depFolders = useQuery({
     queryKey: ["dep-folders", repoId],
@@ -74,7 +81,10 @@ export function SidePanel({
         method: "PATCH",
         body: JSON.stringify({ note: value.trim() ? value : null }),
       }),
-    onSuccess: () => qc.invalidateQueries(),
+    onSuccess: () => {
+      qc.invalidateQueries();
+      toast("Note saved.");
+    },
     onError: (error) => toast(error.message),
   });
   const archive = useMutation({
@@ -83,7 +93,10 @@ export function SidePanel({
         method: "PATCH",
         body: JSON.stringify({ isArchived }),
       }),
-    onSuccess: () => qc.invalidateQueries(),
+    onSuccess: (_data, isArchived) => {
+      qc.invalidateQueries();
+      toast(isArchived ? "Repo archived." : "Repo unarchived.");
+    },
     onError: (error) => toast(error.message),
   });
   const remove = useMutation({
@@ -100,256 +113,213 @@ export function SidePanel({
 
   return (
     <>
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape is handled by the window keydown listener above */}
-      <div
-        className="fixed inset-0 z-30 bg-black/40"
-        style={{ top: "var(--header-h)" }}
+      <button
+        type="button"
+        aria-label="Close modal"
+        tabIndex={-1}
+        className="modal-backdrop fixed inset-0 z-40 border-0 bg-black/70 p-0"
         onClick={onClose}
       />
-      <aside
-        className="fixed right-0 z-40 w-[420px] max-w-full overflow-auto p-6"
-        style={{
-          top: "var(--header-h)",
-          height: "calc(100vh - var(--header-h))",
-          background: "var(--surface-2)",
-          borderLeft: "1px solid var(--border)",
-          boxShadow: "0 20px 80px rgba(0,0,0,0.45)",
-        }}
+      <dialog
+        open
+        aria-modal="true"
+        aria-labelledby="repo-detail-title"
+        className="modal-surface surface-pop fixed left-1/2 top-1/2 z-50 m-0 max-h-[min(88vh,860px)] w-[calc(100vw-2rem)] max-w-[920px] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-[10px] bg-[var(--surface-2)] p-6"
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-5">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{
-                  background:
-                    repo.isMissing || repo.gitStatus === "dirty"
-                      ? "var(--warn)"
-                      : "var(--ok)",
-                }}
-              />
-              <h2 className="truncate text-xl font-semibold">{repo.name}</h2>
-            </div>
+            <h2
+              id="repo-detail-title"
+              className="truncate text-[20px] font-semibold leading-6"
+            >
+              {repo.name}
+            </h2>
             <p className="mt-2 text-sm" style={{ color: "var(--text-2)" }}>
-              {activityLabel(repo)} · modified {rel(repo.lastModifiedAt)}
+              {repoStateLabel(repo)}
             </p>
           </div>
           <button
             type="button"
-            aria-label="Close panel"
-            className="shrink-0 rounded-lg p-1.5 hover:bg-[var(--surface-3)]"
+            aria-label="Close modal"
+            className="shrink-0 rounded-md p-2 hover:bg-[var(--surface-3)]"
             onClick={onClose}
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="mt-6 space-y-4">
-          <button
-            type="button"
-            title="Click to copy the full path"
-            className="group flex w-full items-center gap-2 rounded-xl p-3 text-left font-mono text-xs hover:bg-[var(--surface-3)]"
-            style={{ background: "var(--surface-1)" }}
-            onClick={async () => {
-              await navigator.clipboard.writeText(repo.path);
-              toast("Copied path.");
-            }}
-          >
-            <span className="min-w-0 flex-1 truncate">{repo.path}</span>
-            <Copy
-              size={14}
-              className="shrink-0 opacity-60 group-hover:opacity-100"
-              style={{ color: "var(--text-2)" }}
-            />
-          </button>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              title={`Copy cd "${repo.path}"`}
-              className="flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
-              onClick={() =>
-                navigator.clipboard
-                  .writeText(`cd "${repo.path}"`)
-                  .then(() => toast("Copied cd command."))
-              }
-            >
-              <Copy size={15} />
-              Copy cd
-            </button>
-            <button
-              type="button"
-              title="Open in VS Code"
-              className="flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
-              onClick={() =>
-                triggerAction(repo.id, "open-vscode").catch((error: Error) =>
-                  toast(error.message),
-                )
-              }
-            >
-              <Code2 size={15} />
-              Code
-            </button>
-            <button
-              type="button"
-              title="Open in your default terminal"
-              className="flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
-              onClick={() =>
-                triggerAction(repo.id, "open-terminal").catch((error: Error) =>
-                  toast(error.message),
-                )
-              }
-            >
-              <Terminal size={15} />
-              Terminal
-            </button>
-            <button
-              type="button"
-              title="Open in your file manager"
-              className="flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
-              onClick={() =>
-                triggerAction(repo.id, "open-file-manager").catch(
-                  (error: Error) => toast(error.message),
-                )
-              }
-            >
-              <FolderOpen size={15} />
-              Files
-            </button>
-          </div>
+        <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+          <Section title="Location" icon={<Copy size={15} />}>
+            <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] p-3">
+              <p
+                className="truncate font-mono text-xs"
+                title={repo.path}
+                style={{ color: "var(--text-2)" }}
+              >
+                {repo.path}
+              </p>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <SecondaryButton
+                label="Copy path"
+                icon={<Copy size={14} />}
+                onClick={() =>
+                  navigator.clipboard
+                    .writeText(repo.path)
+                    .then(() => toast("Path copied."))
+                }
+              />
+              <SecondaryButton
+                label="Copy cd"
+                icon={<Copy size={14} />}
+                onClick={() =>
+                  navigator.clipboard
+                    .writeText(`cd "${repo.path}"`)
+                    .then(() => toast("cd command copied."))
+                }
+              />
+            </div>
+          </Section>
 
-          <section
-            className="rounded-2xl p-4"
-            style={{ background: "var(--surface-1)" }}
-          >
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
-              <StickyNote size={15} style={{ color: "var(--text-2)" }} />
-              Note
-            </h3>
+          <Section title="Actions" icon={<Code2 size={15} />}>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <SecondaryButton
+                label="Code"
+                icon={<Code2 size={14} />}
+                onClick={() => repoAction.mutate("open-vscode")}
+              />
+              <SecondaryButton
+                label="Terminal"
+                icon={<Terminal size={14} />}
+                onClick={() => repoAction.mutate("open-terminal")}
+              />
+              <SecondaryButton
+                label="Files"
+                icon={<FolderOpen size={14} />}
+                onClick={() => repoAction.mutate("open-file-manager")}
+              />
+            </div>
+          </Section>
+
+          <Section title="Note" icon={<StickyNote size={15} />}>
             <textarea
               value={note}
               onChange={(event) => setNote(event.target.value)}
               onBlur={() => saveNote.mutate(note)}
-              placeholder="Add a note about this repo…"
-              className="mt-3 h-28 w-full rounded-xl p-3 text-sm hover:border-[var(--border-strong)]"
-              style={{
-                background: "var(--surface-2)",
-                border: "1px solid var(--border)",
-              }}
+              placeholder="Add a note for future you"
+              className="h-32 w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] p-3 text-sm hover:border-[var(--border-strong)] focus:border-[var(--accent)]"
             />
-          </section>
+          </Section>
 
-          <section
-            className="rounded-2xl p-4"
-            style={{ background: "var(--surface-1)" }}
-          >
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
-              <HardDrive size={15} style={{ color: "var(--text-2)" }} />
-              Size
-            </h3>
-            <p className="mt-3 font-mono text-xs">
-              Total {fmtSize(repo.sizeBytes)} · deps{" "}
-              {fmtSize(repo.depsSizeBytes)}
-            </p>
+          <Section title="Storage" icon={<HardDrive size={15} />}>
+            <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] p-3">
+              <p className="font-mono text-xs">
+                Repo {fmtSize(repo.sizeBytes)} - deps{" "}
+                {fmtSize(repo.depsSizeBytes)}
+              </p>
+            </div>
             {(depFolders.data ?? []).length > 0 ? (
-              <ul className="mt-3 space-y-2">
-                {(depFolders.data ?? []).map((folder) => (
-                  <li
-                    key={folder.id}
-                    className="flex items-center gap-2 text-xs"
-                  >
-                    <span className="rounded-full px-2 py-0.5 font-mono">
-                      {folder.type}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate font-mono">
-                      {folder.path}
-                    </span>
-                    <span className="font-mono">
-                      {fmtSize(folder.sizeBytes)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul className="mt-3 space-y-2">
+                  {(depFolders.data ?? []).map((folder) => (
+                    <li
+                      key={folder.id}
+                      className="flex items-center gap-2 text-xs"
+                    >
+                      <span className="rounded-full bg-[var(--surface-1)] px-2 py-0.5 font-mono">
+                        {folder.type}
+                      </span>
+                      <span
+                        className="min-w-0 flex-1 truncate font-mono"
+                        style={{ color: "var(--text-2)" }}
+                      >
+                        {folder.path}
+                      </span>
+                      <span className="font-mono">
+                        {fmtSize(folder.sizeBytes)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  className="mt-4 inline-flex items-center gap-2 rounded-md border border-[var(--border)] px-3 py-2 text-sm font-medium hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
+                  onClick={() => setShowDelete(true)}
+                >
+                  <Trash2 size={14} />
+                  Clean dependencies
+                </button>
+              </>
             ) : (
               <p className="mt-3 text-xs" style={{ color: "var(--text-2)" }}>
                 {repo.isMissing
-                  ? "Repo is missing on disk - dependency folders unavailable."
+                  ? "Repo is missing on disk, so dependency folders cannot be checked."
                   : "No dependency folders found."}
               </p>
             )}
-            {!repo.isMissing && (depFolders.data?.length ?? 0) > 0 ? (
-              <button
-                type="button"
-                className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
-                onClick={() => setShowDelete(true)}
-              >
-                <Trash2 size={15} />
-                Clean dependencies
-              </button>
-            ) : null}
-          </section>
+          </Section>
 
-          <section
-            className="rounded-2xl p-4"
-            style={{ background: "var(--surface-1)" }}
-          >
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
-              <Clock size={15} style={{ color: "var(--text-2)" }} />
-              Events
-            </h3>
+          <Section title="Activity" icon={<Clock3 size={15} />}>
             {(events.data ?? []).length > 0 ? (
               <ul
-                className="mt-3 space-y-2 text-xs"
+                className="space-y-2 text-xs"
                 style={{ color: "var(--text-2)" }}
               >
                 {(events.data ?? []).map((event) => (
                   <li
                     key={event.id}
-                    className="flex items-center justify-between gap-3"
+                    className="flex items-center justify-between gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2"
                   >
                     <span>{event.eventType}</span>
-                    <span className="font-mono">{rel(event.createdAt)}</span>
+                    <span className="font-mono">
+                      {new Date(event.createdAt).toLocaleString()}
+                    </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-xs" style={{ color: "var(--text-2)" }}>
-                No events yet.
+              <p className="text-xs" style={{ color: "var(--text-2)" }}>
+                No activity recorded yet.
               </p>
             )}
-          </section>
+          </Section>
 
-          <section className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              className="flex items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
-              onClick={() => {
-                const next = !repo.isArchived;
-                const ok = window.confirm(
-                  "Archive hides the repo from the default view. Nothing on disk changes.",
-                );
-                if (ok) archive.mutate(next);
-              }}
-            >
-              {repo.isArchived ? (
-                <ArchiveRestore size={15} />
-              ) : (
-                <Archive size={15} />
-              )}
-              {repo.isArchived ? "Unarchive" : "Archive"}
-            </button>
+          <Section title="Visibility" icon={<Archive size={15} />}>
+            <p className="text-xs" style={{ color: "var(--text-2)" }}>
+              Archive hides this repo from default views. Nothing on disk
+              changes.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <SecondaryButton
+                label={repo.isArchived ? "Unarchive" : "Archive"}
+                icon={
+                  archive.isPending ? (
+                    <LoaderCircle size={14} className="animate-spin" />
+                  ) : repo.isArchived ? (
+                    <ArchiveRestore size={14} />
+                  ) : (
+                    <Archive size={14} />
+                  )
+                }
+                onClick={() => archive.mutate(!repo.isArchived)}
+              />
+              {repo.isMissing ? (
+                <SecondaryButton
+                  label="Remove from index"
+                  icon={<FolderX size={14} />}
+                  onClick={() => remove.mutate()}
+                />
+              ) : null}
+            </div>
             {repo.isMissing ? (
-              <button
-                type="button"
-                className="flex items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
-                onClick={() => remove.mutate()}
-              >
-                <FolderX size={15} />
-                Remove from index
-              </button>
+              <p className="mt-3 text-xs" style={{ color: "var(--text-2)" }}>
+                Remove from index only deletes Lunor&apos;s record. The repo
+                stays on disk.
+              </p>
             ) : null}
-          </section>
+          </Section>
         </div>
-      </aside>
+      </dialog>
       {showDelete && depFolders.data ? (
         <DeleteDepsDialog
           repoId={repo.id}
@@ -359,5 +329,46 @@ export function SidePanel({
         />
       ) : null}
     </>
+  );
+}
+
+function Section({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4">
+      <h3 className="flex items-center gap-2 text-[13px] font-semibold">
+        <span style={{ color: "var(--text-2)" }}>{icon}</span>
+        {title}
+      </h3>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+function SecondaryButton({
+  label,
+  icon,
+  onClick,
+}: {
+  label: string;
+  icon: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] px-3 py-2 text-sm font-medium hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
+      onClick={onClick}
+    >
+      {icon}
+      {label}
+    </button>
   );
 }
