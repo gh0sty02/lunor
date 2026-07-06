@@ -235,6 +235,13 @@ export function Dashboard() {
                   search: (current) => ({ ...current, repo: repoId }),
                 })
               }
+              sort={search.sort}
+              onSortChange={(sort) =>
+                navigate({
+                  search: (current) => ({ ...current, sort }),
+                  resetScroll: false,
+                })
+              }
             />
           ) : (
             <motion.div
