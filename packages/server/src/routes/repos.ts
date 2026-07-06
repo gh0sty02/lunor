@@ -26,6 +26,11 @@ export function repoToDto(r: typeof repos.$inferSelect) {
 
 export async function repoRoutes(app: FastifyInstance) {
   app.get("/api/repos", async () =>
-    app.db.select().from(repos).where(isNotNull(repos.scanFolderId)).all().map(repoToDto),
+    app.db
+      .select()
+      .from(repos)
+      .where(isNotNull(repos.scanFolderId))
+      .all()
+      .map(repoToDto),
   );
 }

@@ -1,7 +1,7 @@
+import { realpathSync, statSync } from "node:fs";
 import { CreateScanFolderBody, UpdateScanFolderBody } from "@lunor/shared";
 import { count, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { realpathSync, statSync } from "node:fs";
 import { uuidv7 } from "uuidv7";
 import { ApiError } from "../app.js";
 import { repos, scanFolders } from "../db/schema.js";
@@ -40,10 +40,19 @@ export async function scanFolderRoutes(app: FastifyInstance) {
       real = realpathSync(body.path);
       if (!statSync(real).isDirectory()) throw new Error();
     } catch {
-      throw new ApiError(400, "NOT_A_DIRECTORY", `Not a readable directory: ${body.path}`);
+      throw new ApiError(
+        400,
+        "NOT_A_DIRECTORY",
+        `Not a readable directory: ${body.path}`,
+      );
     }
-    const existing = app.db.select().from(scanFolders).where(eq(scanFolders.path, real)).all();
-    if (existing.length > 0) throw new ApiError(409, "DUPLICATE", "Folder already added");
+    const existing = app.db
+      .select()
+      .from(scanFolders)
+      .where(eq(scanFolders.path, real))
+      .all();
+    if (existing.length > 0)
+      throw new ApiError(409, "DUPLICATE", "Folder already added");
     const row = {
       id: uuidv7(),
       path: real,
@@ -59,7 +68,11 @@ export async function scanFolderRoutes(app: FastifyInstance) {
   app.patch("/api/scan-folders/:id", async (req) => {
     const { id } = req.params as { id: string };
     const body = UpdateScanFolderBody.parse(req.body);
-    const row = app.db.select().from(scanFolders).where(eq(scanFolders.id, id)).get();
+    const row = app.db
+      .select()
+      .from(scanFolders)
+      .where(eq(scanFolders.id, id))
+      .get();
     if (!row) throw new ApiError(404, "NOT_FOUND", "Scan folder not found");
     if (body.isEnabled !== undefined)
       app.db
@@ -67,16 +80,33 @@ export async function scanFolderRoutes(app: FastifyInstance) {
         .set({ isEnabled: body.isEnabled ? 1 : 0, updatedAt: now() })
         .where(eq(scanFolders.id, id))
         .run();
-    const updated = app.db.select().from(scanFolders).where(eq(scanFolders.id, id)).get()!;
-    const [c] = app.db.select({ n: count() }).from(repos).where(eq(repos.scanFolderId, id)).all();
+    const updated = app.db
+      .select()
+      .from(scanFolders)
+      .where(eq(scanFolders.id, id))
+      .get();
+    if (!updated) throw new ApiError(404, "NOT_FOUND", "Scan folder not found");
+    const [c] = app.db
+      .select({ n: count() })
+      .from(repos)
+      .where(eq(repos.scanFolderId, id))
+      .all();
     return toDto(updated, c?.n ?? 0);
   });
 
   app.delete("/api/scan-folders/:id", async (req, reply) => {
     const { id } = req.params as { id: string };
-    const row = app.db.select().from(scanFolders).where(eq(scanFolders.id, id)).get();
+    const row = app.db
+      .select()
+      .from(scanFolders)
+      .where(eq(scanFolders.id, id))
+      .get();
     if (!row) throw new ApiError(404, "NOT_FOUND", "Scan folder not found");
-    app.db.update(repos).set({ scanFolderId: null }).where(eq(repos.scanFolderId, id)).run();
+    app.db
+      .update(repos)
+      .set({ scanFolderId: null })
+      .where(eq(repos.scanFolderId, id))
+      .run();
     app.db.delete(scanFolders).where(eq(scanFolders.id, id)).run();
     return reply.status(204).send();
   });

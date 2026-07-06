@@ -1264,7 +1264,7 @@ createRoot(document.getElementById("root")!).render(
 - Consumes: API routes from Tasks 5 and 7 via `api()` helper; types from `@lunor/shared`.
 - Produces: working first-run flow - zero scan folders shows Onboarding; otherwise Dashboard with repo list and ambient scan strip.
 
-- [ ] **Step 1: App shell with data-driven routing**
+- [x] **Step 1: App shell with data-driven routing**
 
 `packages/web/src/App.tsx`:
 ```tsx
@@ -1285,7 +1285,7 @@ export function App() {
 }
 ```
 
-- [ ] **Step 2: Onboarding screen**
+- [x] **Step 2: Onboarding screen**
 
 `packages/web/src/screens/Onboarding.tsx` (the one cinematic moment - design.md Section 3; validated text path input per design.md open question 1):
 ```tsx
@@ -1346,7 +1346,7 @@ export function Onboarding() {
 }
 ```
 
-- [ ] **Step 3: Scan strip + dashboard**
+- [x] **Step 3: Scan strip + dashboard**
 
 `packages/web/src/components/ScanStrip.tsx`:
 ```tsx
@@ -1438,7 +1438,7 @@ export function Dashboard() {
 }
 ```
 
-- [ ] **Step 4: Verify manually**
+- [x] **Step 4: Verify manually**
 
 ```bash
 pnpm --filter @lunor/server dev -- --no-open --db /tmp/lunor-dev.db   # terminal 1
@@ -1446,7 +1446,7 @@ pnpm --filter @lunor/web dev                                          # terminal
 ```
 Open the Vite URL: onboarding appears (fresh db), add a real folder, Start Scan, dashboard lists repos with marker badges. Delete a repo dir on disk, Scan All again → row dims with "missing".
 
-- [ ] **Step 5: Typecheck + build + commit**
+- [x] **Step 5: Typecheck + build + commit**
 
 Run: `pnpm typecheck && pnpm --filter @lunor/web build`
 ```bash
