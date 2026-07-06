@@ -36,9 +36,12 @@ describe("repo query", () => {
 
   it("searches note content after patch", async () => {
     const { app, repos } = await seeded();
+    const beta = repos.find(
+      (repo: { name: string }) => repo.name === "beta-web",
+    );
     await app.inject({
       method: "PATCH",
-      url: `/api/repos/${repos[1].id}`,
+      url: `/api/repos/${beta.id}`,
       payload: { note: "pgvector retriever demo" },
     });
     const res = (
@@ -51,14 +54,20 @@ describe("repo query", () => {
 
   it("archived excluded from default, shown by filter; pinned filter works", async () => {
     const { app, repos } = await seeded();
+    const alpha = repos.find(
+      (repo: { name: string }) => repo.name === "alpha-api",
+    );
+    const beta = repos.find(
+      (repo: { name: string }) => repo.name === "beta-web",
+    );
     await app.inject({
       method: "PATCH",
-      url: `/api/repos/${repos[0].id}`,
+      url: `/api/repos/${alpha.id}`,
       payload: { isArchived: true },
     });
     await app.inject({
       method: "PATCH",
-      url: `/api/repos/${repos[1].id}`,
+      url: `/api/repos/${beta.id}`,
       payload: { isPinned: true },
     });
     expect(
