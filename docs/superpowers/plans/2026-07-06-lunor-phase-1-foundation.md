@@ -423,7 +423,7 @@ export type ScanStatusT = z.infer<typeof ScanStatus>;
 - Produces: `buildApp(opts: { dbPath: string }): FastifyInstance` with decorations `app.db` (drizzle) and `app.sqlite`; uniform error envelope; `GET /api/health` → `{ ok: true }`.
 - Consumes: `openDb` (Task 2).
 
-- [ ] **Step 1: Failing test**
+- [x] **Step 1: Failing test**
 
 `packages/server/test/app.test.ts`:
 ```ts
@@ -453,9 +453,9 @@ describe("app", () => {
 });
 ```
 
-- [ ] **Step 2: Run, verify fail** → FAIL (no `app.ts`).
+- [x] **Step 2: Run, verify fail** → FAIL (no `app.ts`).
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `packages/server/src/app.ts`:
 ```ts
@@ -502,9 +502,9 @@ export function buildApp(opts: { dbPath: string }) {
 }
 ```
 
-- [ ] **Step 4: Run, verify pass** → PASS.
+- [x] **Step 4: Run, verify pass** → PASS.
 
-- [ ] **Step 5: Commit** - `git commit -am "feat(server): fastify app skeleton with error envelope"`
+- [x] **Step 5: Commit** - `git commit -am "feat(server): fastify app skeleton with error envelope"`
 
 ---
 
