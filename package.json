@@ -3,6 +3,9 @@
   "private": true,
   "license": "MIT",
   "scripts": {
+    "build": "pnpm --filter @lunor/web build",
+    "dev": "pnpm --parallel --filter @lunor/server --filter @lunor/web dev",
+    "start": "pnpm build && pnpm --filter @lunor/server dev",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "lint": "biome check ."

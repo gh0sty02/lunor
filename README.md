@@ -109,6 +109,26 @@ pnpm install
 
 ## Run In Development
 
+Run the whole app from the repository root:
+
+```bash
+pnpm dev
+```
+
+This starts the local API server and the Vite web app in parallel.
+
+## Build And Run
+
+Build the web UI and then start the local server:
+
+```bash
+pnpm start
+```
+
+The server serves `packages/web/dist` when the build output exists.
+
+You can also run the packages separately.
+
 Run the local API server in one terminal:
 
 ```bash
@@ -158,13 +178,13 @@ You can prevent the browser from opening automatically:
 pnpm --filter @lunor/server dev -- --no-open
 ```
 
-## Build The Web UI
+## Build Only
 
 ```bash
-pnpm --filter @lunor/web build
+pnpm build
 ```
 
-The server CLI serves `packages/web/dist` when that directory exists.
+This currently builds the web UI.
 
 ## Test And Check
 
