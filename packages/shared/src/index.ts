@@ -110,6 +110,16 @@ export const CleanupCandidate = z.object({
   ),
 });
 
+export const BrowseDirEntry = z.object({
+  name: z.string(),
+  path: z.string(),
+});
+export const BrowseDirResult = z.object({
+  path: z.string(),
+  parent: z.string().nullable(),
+  entries: z.array(BrowseDirEntry),
+});
+
 export type ScanFolderT = z.infer<typeof ScanFolder>;
 export type RepoT = z.infer<typeof Repo>;
 export type ScanStatusT = z.infer<typeof ScanStatus>;
@@ -119,3 +129,4 @@ export type DeleteDepsResultT = z.infer<typeof DeleteDepsResult>;
 export type DepFolderT = z.infer<typeof DepFolder>;
 export type CleanupSummaryT = z.infer<typeof CleanupSummary>;
 export type CleanupCandidateT = z.infer<typeof CleanupCandidate>;
+export type BrowseDirResultT = z.infer<typeof BrowseDirResult>;

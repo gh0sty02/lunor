@@ -2,6 +2,7 @@ import Fastify from "fastify";
 import { ZodError } from "zod";
 import { type Db, type OpenDbResult, openDb } from "./db/index.js";
 import { actionRoutes } from "./routes/actions.js";
+import { browseRoutes } from "./routes/browse.js";
 import { cleanupRoutes } from "./routes/cleanup.js";
 import { repoRoutes } from "./routes/repos.js";
 import { scanFolderRoutes } from "./routes/scan-folders.js";
@@ -43,6 +44,7 @@ export function buildApp(opts: { dbPath: string }) {
   app.register(settingsRoutes);
   app.register(actionRoutes);
   app.register(cleanupRoutes);
+  app.register(browseRoutes);
 
   app.setNotFoundHandler((_req, reply) =>
     reply
