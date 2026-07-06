@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { FolderManager } from "./FolderManager.js";
 
 export function AppHeader({
   title,
@@ -56,6 +57,7 @@ export function AppHeader({
               Cleanup
             </Link>
           </nav>
+          <FolderManager />
           <div className="flex w-[124px] justify-end">{action}</div>
         </div>
       </div>
