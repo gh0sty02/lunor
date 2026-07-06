@@ -166,7 +166,7 @@ git add -A && git commit -m "chore: scaffold pnpm workspace (shared, server)"
 **Interfaces:**
 - Produces: `openDb(path: string): { db: BetterSQLite3Database; sqlite: Database }` from `src/db/index.ts`; drizzle tables `scanFolders`, `repos`, `dependencyFolders`, `repoEvents`, `settings` from `src/db/schema.ts`.
 
-- [ ] **Step 1: Failing test**
+- [x] **Step 1: Failing test**
 
 `packages/server/test/db.test.ts`:
 ```ts
@@ -191,12 +191,12 @@ describe("openDb", () => {
 });
 ```
 
-- [ ] **Step 2: Run, verify fail**
+- [x] **Step 2: Run, verify fail**
 
 Run: `pnpm --filter @lunor/server test`
 Expected: FAIL - cannot find `../src/db/index.js`.
 
-- [ ] **Step 3: Implement schema**
+- [x] **Step 3: Implement schema**
 
 `packages/server/src/db/schema.ts`:
 ```ts
@@ -260,7 +260,7 @@ export const settings = sqliteTable("settings", {
 
 Note: `sizeBytes` / `depsSizeBytes` are nullable on purpose - `NULL` means "not yet calculated" and renders as the shimmer, never `0 B` (design.md Section 1).
 
-- [ ] **Step 4: Implement connection**
+- [x] **Step 4: Implement connection**
 
 `packages/server/src/db/index.ts`:
 ```ts
@@ -312,12 +312,12 @@ export type Db = ReturnType<typeof openDb>["db"];
 
 (Plain-SQL DDL now; switch to drizzle-kit migrations when the first post-release schema change happens. FTS5 search lands in Phase 4.)
 
-- [ ] **Step 5: Run, verify pass**
+- [x] **Step 5: Run, verify pass**
 
 Run: `pnpm --filter @lunor/server test`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add -A && git commit -m "feat(server): sqlite schema and connection"
