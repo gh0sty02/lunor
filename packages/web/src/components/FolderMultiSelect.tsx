@@ -44,7 +44,7 @@ export function FolderMultiSelect({
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm hover:border-[var(--accent)]"
+        className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm hover:border-[var(--border-strong)]"
         style={{
           background: "var(--surface-2)",
           border: "1px solid var(--border)",

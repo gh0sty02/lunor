@@ -107,7 +107,7 @@ export function Cleanup() {
             stale with sizable dependency folders.
           </p>
         ) : (
-          <div className="mt-4 flex gap-4 overflow-x-auto pb-2">
+          <div className="fade-scroll mt-4 flex gap-4 overflow-x-auto pb-2">
             {(candidates.data ?? []).map((candidate) => (
               <div key={candidate.repo.id} className="space-y-3">
                 <RepoCard repo={candidate.repo} from="/cleanup" />

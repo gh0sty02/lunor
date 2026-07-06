@@ -137,7 +137,7 @@ export function Dashboard() {
         >
           {title}
         </h2>
-        <div className="flex gap-4 overflow-x-auto pb-2">
+        <div className="fade-scroll flex gap-4 overflow-x-auto pb-2">
           {items.map((repo) => (
             <RepoCard key={repo.id} repo={repo} from="/" />
           ))}
@@ -198,7 +198,7 @@ export function Dashboard() {
             </h2>
             <button
               type="button"
-              className="rounded-xl border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--accent)]"
+              className="rounded-xl border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--border-strong)]"
               onClick={() =>
                 setView((current) => (current === "list" ? "grid" : "list"))
               }

@@ -142,7 +142,7 @@ export function RepoList({
               <div className="ml-auto flex gap-2 opacity-0 transition group-hover:opacity-100">
                 <button
                   type="button"
-                  className="flex items-center gap-1 rounded border border-[var(--border)] px-2 py-1 text-[11px] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+                  className="flex items-center gap-1 rounded border border-[var(--border)] px-2 py-1 text-[11px] hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
                   onClick={(event) => {
                     event.stopPropagation();
                     triggerAction(repo.id, "open-vscode").catch(
@@ -155,7 +155,7 @@ export function RepoList({
                 </button>
                 <button
                   type="button"
-                  className="flex items-center gap-1 rounded border border-[var(--border)] px-2 py-1 text-[11px] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+                  className="flex items-center gap-1 rounded border border-[var(--border)] px-2 py-1 text-[11px] hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
                   onClick={(event) => {
                     event.stopPropagation();
                     triggerAction(repo.id, "open-terminal").catch(
@@ -169,7 +169,7 @@ export function RepoList({
                 {repo.isMissing ? (
                   <button
                     type="button"
-                    className="flex items-center gap-1 rounded border border-[var(--border)] px-2 py-1 text-[11px] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+                    className="flex items-center gap-1 rounded border border-[var(--border)] px-2 py-1 text-[11px] hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
                     onClick={(event) => {
                       event.stopPropagation();
                       remove.mutate(repo.id);

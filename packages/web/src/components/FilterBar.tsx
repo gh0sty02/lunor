@@ -111,7 +111,7 @@ function FilterOverflow({
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium hover:border-[var(--accent)]"
+        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium hover:border-[var(--border-strong)]"
         style={{
           border: activeIsOverflow
             ? "1px solid var(--accent)"
@@ -195,7 +195,7 @@ export function FilterBar({
             value={search.q}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder="Search repos, notes, paths"
-            className="w-full rounded-xl py-3 pl-10 pr-9 text-sm hover:border-[var(--accent)]"
+            className="w-full rounded-xl py-3 pl-10 pr-9 text-sm hover:border-[var(--border-strong)]"
             style={{
               background: "var(--surface-2)",
               border: "1px solid var(--border)",
@@ -221,7 +221,7 @@ export function FilterBar({
           <select
             value={search.sort}
             onChange={(event) => onSortChange(event.target.value)}
-            className="rounded-xl px-3 py-3 text-sm hover:border-[var(--accent)]"
+            className="rounded-xl px-3 py-3 text-sm hover:border-[var(--border-strong)]"
             style={{
               background: "var(--surface-2)",
               border: "1px solid var(--border)",
@@ -245,7 +245,7 @@ export function FilterBar({
               type="button"
               aria-pressed={active}
               onClick={() => onFilterChange(filter)}
-              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium hover:border-[var(--accent)]"
+              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium hover:border-[var(--border-strong)]"
               style={{
                 border: active
                   ? "1px solid var(--accent)"

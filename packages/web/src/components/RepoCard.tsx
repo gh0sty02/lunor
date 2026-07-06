@@ -51,7 +51,7 @@ export function RepoCard({
     <div
       role="button"
       tabIndex={0}
-      className="group w-72 shrink-0 rounded-xl border border-[var(--border)] p-4 text-left hover:border-[var(--accent)]"
+      className="group w-72 shrink-0 rounded-xl border border-[var(--border)] p-4 text-left hover:border-[var(--border-strong)]"
       style={{ background: "var(--surface-1)" }}
       onClick={() =>
         navigate({ search: (search) => ({ ...search, repo: repo.id }) })
@@ -104,7 +104,7 @@ export function RepoCard({
       <div className="mt-4 flex gap-2 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
         <button
           type="button"
-          className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-2 py-1 text-xs hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+          className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-2 py-1 text-xs hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
           onClick={(event) => {
             event.stopPropagation();
             triggerAction(repo.id, "open-vscode").catch((error: Error) =>
@@ -117,7 +117,7 @@ export function RepoCard({
         </button>
         <button
           type="button"
-          className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-2 py-1 text-xs hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+          className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-2 py-1 text-xs hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
           onClick={(event) => {
             event.stopPropagation();
             triggerAction(repo.id, "open-terminal").catch((error: Error) =>
@@ -130,7 +130,7 @@ export function RepoCard({
         </button>
         <button
           type="button"
-          className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-2 py-1 text-xs hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+          className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-2 py-1 text-xs hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
           onClick={(event) => {
             event.stopPropagation();
             triggerAction(repo.id, "open-file-manager").catch((error: Error) =>

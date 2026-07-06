@@ -70,7 +70,7 @@ export function FolderManager() {
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        className="flex items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--accent)]"
+        className="flex items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--border-strong)]"
         onClick={() => setOpen((v) => !v)}
       >
         <FolderPlus size={15} />
@@ -96,7 +96,7 @@ export function FolderManager() {
               value={path}
               onChange={(event) => setPath(event.target.value)}
               placeholder="/home/you/projects"
-              className="w-full rounded-lg px-3 py-2 font-mono text-xs hover:border-[var(--accent)]"
+              className="w-full rounded-lg px-3 py-2 font-mono text-xs hover:border-[var(--border-strong)]"
               style={{
                 background: "var(--surface-1)",
                 border: "1px solid var(--border)",
