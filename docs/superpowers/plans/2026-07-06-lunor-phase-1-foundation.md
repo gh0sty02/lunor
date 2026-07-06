@@ -1056,7 +1056,7 @@ app.register(repoRoutes);
 - Produces: `parseArgs(argv: string[]): { port: number; dbPath: string; open: boolean }` (exported for tests); `main()` boots Fastify on `127.0.0.1`, serves `packages/web/dist` if present, opens browser unless `--no-open`.
 - Consumes: `buildApp` (Task 4).
 
-- [ ] **Step 1: Failing test**
+- [x] **Step 1: Failing test**
 
 `packages/server/test/cli.test.ts`:
 ```ts
@@ -1079,9 +1079,9 @@ describe("parseArgs", () => {
 });
 ```
 
-- [ ] **Step 2: Run, verify fail** → FAIL.
+- [x] **Step 2: Run, verify fail** → FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `packages/server/src/cli.ts`:
 ```ts
@@ -1132,9 +1132,9 @@ if (isDirect) main();
 
 Note: the Windows dbPath default uses `APPDATA` per spec Section 4. The static registration replaces the 404 handler from Task 4 only when a web build exists; API 404s keep the envelope.
 
-- [ ] **Step 4: Run, verify pass** → PASS. Also boot check: `pnpm --filter @lunor/server dev -- --no-open --db /tmp/lunor-dev.db` prints `Lunor running at http://localhost:3333`; `curl -s localhost:3333/api/health` → `{"ok":true}`. Ctrl-C to stop.
+- [x] **Step 4: Run, verify pass** → PASS. Also boot check: `pnpm --filter @lunor/server dev -- --no-open --db /tmp/lunor-dev.db` prints `Lunor running at http://localhost:3333`; `curl -s localhost:3333/api/health` → `{"ok":true}`. Ctrl-C to stop.
 
-- [ ] **Step 5: Commit** - `git commit -am "feat(server): lunor CLI entry with static SPA serving"`
+- [x] **Step 5: Commit** - `git commit -am "feat(server): lunor CLI entry with static SPA serving"`
 
 ---
 
