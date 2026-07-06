@@ -102,6 +102,39 @@ Owner: Phase 2 plan.
 
 ---
 
+## UX-14: No way to add or select multiple scan folders after onboarding (still open)
+
+Where: `FilterBar.tsx` folder `<select>` only lists existing folders read-only ("All folders" + one `<option>` per folder); there is no "Add Folder" control anywhere outside `Onboarding.tsx`, and `Onboarding.tsx` only renders when zero scan folders exist (`App.tsx` / `Dashboard.tsx` / `Cleanup.tsx` gate on `folders.data.length === 0`).
+Why bad: this duplicates UX-1/UX-13, which the register already flagged and assigned to "Phase 2 plan" - but the handover notes show Phase 2 server work landed (routes exist: `POST /api/scan-folders`) with no corresponding web surface ever built. The only way to add a second folder today is a raw `POST /api/scan-folders` call - there is no UI path at all.
+Fix: same as UX-1/UX-13 - a folder management surface (header "Add Folder" action + list with enable/disable/remove) reachable from Dashboard/Cleanup at any time, not just first run.
+Owner: re-owned to Phase 5 Task 2 (Settings page, "Scan Folders" section) since Phase 2-4 shipped without it.
+
+## UX-15: Filter and sort controls use inconsistent, raw enum casing
+
+Where: `FilterBar.tsx` - `FILTERS` chips render the raw kebab-case value (`"recently-opened"`) forced to uppercase via CSS (`text-transform: uppercase`), producing labels like "RECENTLY-OPENED" with the dash intact. The adjacent `SORTS` `<select>` renders the same kind of raw kebab-case value with no transform at all, producing lowercase "recently-modified" right next to uppercase "RECENTLY-MODIFIED" filter chips.
+Why bad: two controls sitting inches apart use two different, arbitrary casing conventions for the same kind of data (enum labels), and neither is human-readable copy - both leak the wire-format string straight into the UI.
+Fix: introduce a small label map (`{ "recently-opened": "Recently Opened", ... }`) and render human labels in both controls; pick one case convention (Title Case reads best for a `<select>`, chips can stay uppercase-tracked as a deliberate style choice since that matches the section-heading style elsewhere).
+
+## UX-16: Header nav "active" link color is hardcoded per-screen, not computed from route state
+
+Where: `Dashboard.tsx` hardcodes `style={{ color: "var(--accent)" }}` on the "Dashboard" `<Link>` and no style on "Cleanup"; `Cleanup.tsx` does the mirror image. Both happen to look right today because each screen only renders under its own route, but neither uses the router's actual active-match state.
+Why bad: fragile - if these two nav links are ever extracted into a shared header component (a natural refactor), the hardcoded color silently becomes wrong/stuck. It is not a currently-visible bug, but it is not really "active-link" logic either, just a coincidence of which screen renders which JSX.
+Fix: use TanStack Router's `activeProps` / `useMatch` to compute the accent color from real route state.
+
+## UX-17: Action button labels are abbreviated inconsistently between Side Panel and Repo Card
+
+Where: `SidePanel.tsx` buttons read "Open Code", "Open Terminal", "Open Files"; `RepoCard.tsx` and `RepoList.tsx` render the same three actions as "Code", "Term", "Files" for the same underlying actions (`open-vscode`, `open-terminal`, `open-file-manager`).
+Why bad: "Terminal" → "Term" is an inconsistent abbreviation (the other two labels aren't shortened the same way - "Open Code" isn't "Cod", "Open Files" isn't "Fil"), and a user moving between the compact card/list view and the side panel sees two different vocabularies for the same three buttons.
+Fix: pick one label set; if card/list truly need the shorter width, abbreviate consistently (e.g. "Code" / "Term" / "Files" everywhere, including the side panel) instead of full words in one place and clipped words in another.
+
+## UX-18: No max-width constraint on the main content column
+
+Where: `Dashboard.tsx` and `Cleanup.tsx` `<main>` has no `max-width`; on wide viewports the search bar, filter chips, and card grid stretch edge-to-edge.
+Why bad: long lines and full-bleed controls at desktop widths hurt scanability and look unfinished/dull compared to a constrained, centered content column.
+Fix: wrap page content in a `max-w-[1400px] mx-auto` (or similar) container; addressed directly in this pass.
+
+---
+
 ## Practices adopted going forward (so this list stops growing)
 
 1. Every mutation gets pending, success, and error UI states before its task is "done" - phase gates check this.
