@@ -67,7 +67,7 @@ export function RepoCard({
           className="h-2.5 w-2.5 rounded-full"
           style={{ background: dotColor(repo) }}
         />
-        <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
           {repo.name}
         </span>
         <button

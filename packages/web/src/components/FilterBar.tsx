@@ -221,7 +221,7 @@ export function FilterBar({
           <select
             value={search.sort}
             onChange={(event) => onSortChange(event.target.value)}
-            className="rounded-xl px-3 py-3 text-sm hover:border-[var(--border-strong)]"
+            className="rounded-xl px-3 py-2 text-sm hover:border-[var(--border-strong)]"
             style={{
               background: "var(--surface-2)",
               border: "1px solid var(--border)",
