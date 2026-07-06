@@ -3,10 +3,21 @@ import { and, eq, inArray } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
 import type { Db } from "../db/index.js";
 import { dependencyFolders, repos, scanFolders } from "../db/schema.js";
-import { detectDepFolders, dirSize } from "./disk.js";
+import { mapWithConcurrency } from "./concurrency.js";
+import { detectDepFolders, sizeRepoAndDeps } from "./disk.js";
 import { discoverRepos } from "./scanner.js";
 
 const now = () => new Date().toISOString();
+const SIZING_CONCURRENCY = 4;
+const SQL_PARAM_CHUNK_SIZE = 500;
+
+function chunks<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size));
+  }
+  return out;
+}
 
 export class ScanQueue {
   private state: ScanStatusT = {
@@ -77,14 +88,20 @@ export class ScanQueue {
           ignore: settings.ignoredFolders,
           shouldCancel: () => this.cancelled,
         });
-        const foundPaths = new Set(found.map((r) => r.path));
+        const foundPaths = found.map((r) => r.path);
 
-        for (const r of found) {
+        const existingByPath = new Map<string, typeof repos.$inferSelect>();
+        for (const foundPathChunk of chunks(foundPaths, SQL_PARAM_CHUNK_SIZE)) {
           const existing = this.db
             .select()
             .from(repos)
-            .where(eq(repos.path, r.path))
-            .get();
+            .where(inArray(repos.path, foundPathChunk))
+            .all();
+          for (const row of existing) existingByPath.set(row.path, row);
+        }
+
+        for (const r of found) {
+          const existing = existingByPath.get(r.path);
           if (existing) {
             this.db
               .update(repos)
@@ -128,17 +145,20 @@ export class ScanQueue {
         }
 
         const known = this.db
-          .select()
+          .select({ id: repos.id, path: repos.path })
           .from(repos)
-          .where(eq(repos.scanFolderId, folder.id))
+          .where(and(eq(repos.scanFolderId, folder.id), eq(repos.isMissing, 0)))
           .all();
-        for (const k of known) {
-          if (!foundPaths.has(k.path))
-            this.db
-              .update(repos)
-              .set({ isMissing: 1, updatedAt: now() })
-              .where(eq(repos.id, k.id))
-              .run();
+        const foundPathSet = new Set(foundPaths);
+        const missingIds = known
+          .filter((repo) => !foundPathSet.has(repo.path))
+          .map((repo) => repo.id);
+        for (const missingIdChunk of chunks(missingIds, SQL_PARAM_CHUNK_SIZE)) {
+          this.db
+            .update(repos)
+            .set({ isMissing: 1, updatedAt: now() })
+            .where(inArray(repos.id, missingIdChunk))
+            .run();
         }
 
         this.db
@@ -165,40 +185,44 @@ export class ScanQueue {
         )
         .all();
 
-      for (const repo of toSize) {
-        if (this.cancelled) break;
+      await mapWithConcurrency(toSize, SIZING_CONCURRENCY, async (repo) => {
+        if (this.cancelled) return;
 
         const depFolders = await detectDepFolders(repo.path);
+        const { totalBytes, depSizes } = await sizeRepoAndDeps(
+          repo.path,
+          depFolders,
+          () => this.cancelled,
+        );
         let depsTotal = 0;
-        this.db
-          .delete(dependencyFolders)
-          .where(eq(dependencyFolders.repoId, repo.id))
-          .run();
+        for (const size of depSizes.values()) depsTotal += size;
 
-        for (const depFolder of depFolders) {
-          if (this.cancelled) break;
-          const size = await dirSize(depFolder.path, () => this.cancelled);
-          depsTotal += size;
-          this.db
-            .insert(dependencyFolders)
-            .values({
-              id: uuidv7(),
-              repoId: repo.id,
-              path: depFolder.path,
-              type: depFolder.type,
-              sizeBytes: size,
-              lastSeenAt: now(),
-            })
+        this.db.transaction((tx) => {
+          tx.delete(dependencyFolders)
+            .where(eq(dependencyFolders.repoId, repo.id))
             .run();
-        }
-
-        const total = await dirSize(repo.path, () => this.cancelled);
-        this.db
-          .update(repos)
-          .set({ sizeBytes: total, depsSizeBytes: depsTotal, updatedAt: now() })
-          .where(eq(repos.id, repo.id))
-          .run();
-      }
+          for (const depFolder of depFolders) {
+            tx.insert(dependencyFolders)
+              .values({
+                id: uuidv7(),
+                repoId: repo.id,
+                path: depFolder.path,
+                type: depFolder.type,
+                sizeBytes: depSizes.get(depFolder.path) ?? 0,
+                lastSeenAt: now(),
+              })
+              .run();
+          }
+          tx.update(repos)
+            .set({
+              sizeBytes: totalBytes,
+              depsSizeBytes: depsTotal,
+              updatedAt: now(),
+            })
+            .where(eq(repos.id, repo.id))
+            .run();
+        });
+      });
 
       this.state.state = this.cancelled ? "cancelled" : "done";
     } catch (e) {

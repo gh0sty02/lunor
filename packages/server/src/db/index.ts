@@ -36,7 +36,8 @@ END;
 CREATE TRIGGER IF NOT EXISTS repos_ad AFTER DELETE ON repos BEGIN
   INSERT INTO repos_fts(repos_fts, rowid, name, path, note) VALUES ('delete', old.rowid, old.name, old.path, old.note);
 END;
-CREATE TRIGGER IF NOT EXISTS repos_au AFTER UPDATE ON repos BEGIN
+DROP TRIGGER IF EXISTS repos_au;
+CREATE TRIGGER repos_au AFTER UPDATE OF name, path, note ON repos BEGIN
   INSERT INTO repos_fts(repos_fts, rowid, name, path, note) VALUES ('delete', old.rowid, old.name, old.path, old.note);
   INSERT INTO repos_fts(rowid, name, path, note) VALUES (new.rowid, new.name, new.path, new.note);
 END;
@@ -55,9 +56,20 @@ export function openDb(path: string): OpenDbResult {
   mkdirSync(dirname(path), { recursive: true });
   const sqlite = new Database(path);
   sqlite.pragma("journal_mode = WAL");
+  sqlite.pragma("synchronous = NORMAL");
   sqlite.pragma("foreign_keys = ON");
   sqlite.exec(DDL);
-  sqlite.prepare("INSERT INTO repos_fts(repos_fts) VALUES ('rebuild')").run();
+  const ftsCount = (
+    sqlite.prepare("SELECT count(*) AS n FROM repos_fts").get() as {
+      n: number;
+    }
+  ).n;
+  const repoCount = (
+    sqlite.prepare("SELECT count(*) AS n FROM repos").get() as { n: number }
+  ).n;
+  if (ftsCount !== repoCount) {
+    sqlite.prepare("INSERT INTO repos_fts(repos_fts) VALUES ('rebuild')").run();
+  }
   const db = drizzle(sqlite, { schema });
   return { db, sqlite };
 }

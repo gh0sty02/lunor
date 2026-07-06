@@ -60,6 +60,35 @@ describe("scans", () => {
     }
     expect(gone.isMissing).toBe(true);
   });
+
+  it("rescans many repos without relying on unbounded SQL parameter lists", async () => {
+    const app = buildApp({ dbPath: tmpDb() });
+    const root = mkdtempSync(join(tmpdir(), "lunor-scan-"));
+    for (let i = 0; i < 525; i++) {
+      mkdirSync(join(root, `repo-${i}`, ".git"), { recursive: true });
+    }
+
+    await app.inject({
+      method: "POST",
+      url: "/api/scan-folders",
+      payload: { path: root },
+    });
+    await app.inject({ method: "POST", url: "/api/scan-folders/scan-all" });
+    await app.scanQueue.onIdle();
+
+    for (let i = 0; i < 505; i++) {
+      rmSync(join(root, `repo-${i}`), { recursive: true });
+    }
+    await app.inject({ method: "POST", url: "/api/scan-folders/scan-all" });
+    await app.scanQueue.onIdle();
+
+    const repos = (
+      await app.inject({ method: "GET", url: "/api/repos" })
+    ).json() as RepoRow[];
+    expect(repos).toHaveLength(525);
+    expect(repos.filter((repo) => repo.isMissing)).toHaveLength(505);
+  });
+
   it("disabled folder is not scanned", async () => {
     const app = buildApp({ dbPath: tmpDb() });
     const root = fixtureRoot();
