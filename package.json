@@ -1,6 +1,7 @@
 {
   "name": "lunor-workspace",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",

@@ -1,4 +1,8 @@
 node_modules/
 dist/
 .playwright-mcp/
+docs/
+.superpowers/
+CLAUDE.md
+PRODUCT.md
 SEE
