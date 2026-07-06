@@ -672,7 +672,7 @@ Detached repos (scanFolderId null) are excluded from `GET /api/repos` by Task 7'
 - Produces: `discoverRepos(root: string, opts?: { maxDepth?: number; ignore?: string[]; shouldCancel?: () => boolean }): Promise<{ repos: DiscoveredRepo[]; warnings: string[] }>` where `DiscoveredRepo = { path: string; name: string; stackMarkers: string[]; lastModifiedAt: string }`.
 - Pure filesystem logic - no DB. The queue (Task 7) persists results.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
 `packages/server/test/scanner.test.ts`:
 ```ts
@@ -724,9 +724,9 @@ describe("discoverRepos", () => {
 });
 ```
 
-- [ ] **Step 2: Run, verify fail** → FAIL.
+- [x] **Step 2: Run, verify fail** → FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `packages/server/src/services/scanner.ts`:
 ```ts
@@ -804,9 +804,9 @@ export async function discoverRepos(
 }
 ```
 
-- [ ] **Step 4: Run, verify pass** → PASS (3 tests).
+- [x] **Step 4: Run, verify pass** → PASS (3 tests).
 
-- [ ] **Step 5: Commit** - `git commit -am "feat(server): repo discovery scanner (BFS, symlink-safe, marker detection)"`
+- [x] **Step 5: Commit** - `git commit -am "feat(server): repo discovery scanner (BFS, symlink-safe, marker detection)"`
 
 ---
 
