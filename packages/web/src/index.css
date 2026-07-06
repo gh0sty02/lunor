@@ -1,12 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #0a0a0b; --surface-1: #111113; --surface-2: #18181b;
-  --border: #26262b; --text-1: #ededef; --text-2: #8b8b93;
-  --accent: #7c8cf8; --ok: #4ade80; --warn: #fbbf24; --danger: #f87171;
+  --bg: #0a0a0b;
+  --surface-1: #111113;
+  --surface-2: #18181b;
+  --border: #26262b;
+  --text-1: #ededef;
+  --text-2: #8b8b93;
+  --accent: #7c8cf8;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --danger: #f87171;
 }
 body {
-  background: var(--bg); color: var(--text-1);
+  background: var(--bg);
+  color: var(--text-1);
   font-family: "Geist", system-ui, sans-serif;
-  font-size: 14px; line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.5;
 }

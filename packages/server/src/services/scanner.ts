@@ -1,5 +1,5 @@
-import { basename, join } from "node:path";
 import { opendir, stat } from "node:fs/promises";
+import { basename, join } from "node:path";
 
 export type DiscoveredRepo = {
   path: string;
@@ -46,18 +46,26 @@ async function detectMarkers(repoPath: string): Promise<string[]> {
 
 export async function discoverRepos(
   root: string,
-  opts: { maxDepth?: number; ignore?: string[]; shouldCancel?: () => boolean } = {},
+  opts: {
+    maxDepth?: number;
+    ignore?: string[];
+    shouldCancel?: () => boolean;
+  } = {},
 ) {
   const maxDepth = opts.maxDepth ?? 6;
   const ignore = new Set([...SKIP, ...(opts.ignore ?? [])]);
   const repos: DiscoveredRepo[] = [];
   const warnings: string[] = [];
-  const queue: Array<{ dir: string; depth: number }> = [{ dir: root, depth: 0 }];
+  const queue: Array<{ dir: string; depth: number }> = [
+    { dir: root, depth: 0 },
+  ];
 
   while (queue.length > 0) {
     if (opts.shouldCancel?.()) break;
-    const { dir, depth } = queue.shift()!;
-    let entries;
+    const next = queue.shift();
+    if (!next) continue;
+    const { dir, depth } = next;
+    let entries: Awaited<ReturnType<typeof opendir>>;
     try {
       entries = await opendir(dir);
     } catch (e) {
@@ -81,7 +89,8 @@ export async function discoverRepos(
       });
       continue;
     }
-    if (depth < maxDepth) for (const d of subdirs) queue.push({ dir: d, depth: depth + 1 });
+    if (depth < maxDepth)
+      for (const d of subdirs) queue.push({ dir: d, depth: depth + 1 });
   }
   return { repos, warnings };
 }

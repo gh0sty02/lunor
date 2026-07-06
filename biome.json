@@ -1,4 +1,7 @@
 {
+  "files": {
+    "ignore": ["**/dist/**", ".playwright-mcp/**"]
+  },
   "formatter": { "indentStyle": "space", "indentWidth": 2 },
   "linter": { "enabled": true }
 }

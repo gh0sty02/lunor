@@ -11,7 +11,11 @@ describe("scan-folders", () => {
   it("creates and lists a folder", async () => {
     const app = buildApp({ dbPath: tmpDb() });
     const dir = tmpDir();
-    const post = await app.inject({ method: "POST", url: "/api/scan-folders", payload: { path: dir } });
+    const post = await app.inject({
+      method: "POST",
+      url: "/api/scan-folders",
+      payload: { path: dir },
+    });
     expect(post.statusCode).toBe(201);
     const list = await app.inject({ method: "GET", url: "/api/scan-folders" });
     expect(list.json()).toHaveLength(1);
@@ -31,15 +35,27 @@ describe("scan-folders", () => {
   it("rejects a duplicate path", async () => {
     const app = buildApp({ dbPath: tmpDb() });
     const dir = tmpDir();
-    await app.inject({ method: "POST", url: "/api/scan-folders", payload: { path: dir } });
-    const dup = await app.inject({ method: "POST", url: "/api/scan-folders", payload: { path: dir } });
+    await app.inject({
+      method: "POST",
+      url: "/api/scan-folders",
+      payload: { path: dir },
+    });
+    const dup = await app.inject({
+      method: "POST",
+      url: "/api/scan-folders",
+      payload: { path: dir },
+    });
     expect(dup.statusCode).toBe(409);
   });
   it("disables via PATCH and deletes", async () => {
     const app = buildApp({ dbPath: tmpDb() });
     const dir = tmpDir();
     const created = (
-      await app.inject({ method: "POST", url: "/api/scan-folders", payload: { path: dir } })
+      await app.inject({
+        method: "POST",
+        url: "/api/scan-folders",
+        payload: { path: dir },
+      })
     ).json();
     const patch = await app.inject({
       method: "PATCH",
@@ -47,7 +63,10 @@ describe("scan-folders", () => {
       payload: { isEnabled: false },
     });
     expect(patch.json().isEnabled).toBe(false);
-    const del = await app.inject({ method: "DELETE", url: `/api/scan-folders/${created.id}` });
+    const del = await app.inject({
+      method: "DELETE",
+      url: `/api/scan-folders/${created.id}`,
+    });
     expect(del.statusCode).toBe(204);
   });
 });

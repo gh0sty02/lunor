@@ -22,8 +22,12 @@ describe("discoverRepos", () => {
     const { repos } = await discoverRepos(root);
     const paths = repos.map((r) => r.path).sort();
     expect(paths).toEqual([join(root, "app-a"), join(root, "work", "app-b")]);
-    expect(repos.find((r) => r.name === "app-a")?.stackMarkers).toEqual(["node"]);
-    expect(repos.find((r) => r.name === "app-b")?.stackMarkers).toEqual(["python"]);
+    expect(repos.find((r) => r.name === "app-a")?.stackMarkers).toEqual([
+      "node",
+    ]);
+    expect(repos.find((r) => r.name === "app-b")?.stackMarkers).toEqual([
+      "python",
+    ]);
   });
   it("does not follow symlinks", async () => {
     const root = fixture();

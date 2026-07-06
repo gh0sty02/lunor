@@ -2,8 +2,8 @@ import Fastify from "fastify";
 import { ZodError } from "zod";
 import { type Db, type OpenDbResult, openDb } from "./db/index.js";
 import { repoRoutes } from "./routes/repos.js";
-import { scanRoutes } from "./routes/scans.js";
 import { scanFolderRoutes } from "./routes/scan-folders.js";
+import { scanRoutes } from "./routes/scans.js";
 import { ScanQueue } from "./services/scan-queue.js";
 
 declare module "fastify" {
@@ -45,7 +45,10 @@ export function buildApp(opts: { dbPath: string }) {
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof ZodError)
       return reply.status(400).send({
-        error: { code: "VALIDATION", message: err.issues[0]?.message ?? "Invalid body" },
+        error: {
+          code: "VALIDATION",
+          message: err.issues[0]?.message ?? "Invalid body",
+        },
       });
     if (err instanceof ApiError)
       return reply.status(err.status).send({

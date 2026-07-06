@@ -5,7 +5,9 @@ import { App } from "./App.js";
 import "./index.css";
 
 const qc = new QueryClient();
-createRoot(document.getElementById("root")!).render(
+const rootElement = document.getElementById("root");
+if (!rootElement) throw new Error("Root element not found");
+createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={qc}>
       <App />

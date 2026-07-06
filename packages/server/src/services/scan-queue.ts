@@ -56,7 +56,10 @@ export class ScanQueue {
         .where(
           folderIds === "all"
             ? eq(scanFolders.isEnabled, 1)
-            : and(eq(scanFolders.isEnabled, 1), inArray(scanFolders.id, folderIds)),
+            : and(
+                eq(scanFolders.isEnabled, 1),
+                inArray(scanFolders.id, folderIds),
+              ),
         )
         .all();
 
@@ -67,7 +70,11 @@ export class ScanQueue {
         const foundPaths = new Set(found.map((r) => r.path));
 
         for (const r of found) {
-          const existing = this.db.select().from(repos).where(eq(repos.path, r.path)).get();
+          const existing = this.db
+            .select()
+            .from(repos)
+            .where(eq(repos.path, r.path))
+            .get();
           if (existing) {
             this.db
               .update(repos)
@@ -110,7 +117,11 @@ export class ScanQueue {
           this.state.reposFound++;
         }
 
-        const known = this.db.select().from(repos).where(eq(repos.scanFolderId, folder.id)).all();
+        const known = this.db
+          .select()
+          .from(repos)
+          .where(eq(repos.scanFolderId, folder.id))
+          .all();
         for (const k of known) {
           if (!foundPaths.has(k.path))
             this.db

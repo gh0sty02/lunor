@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
 
 const tmpDb = () => join(mkdtempSync(join(tmpdir(), "lunor-")), "t.db");
+type RepoRow = { name: string; isMissing: boolean };
 
 function fixtureRoot() {
   const root = mkdtempSync(join(tmpdir(), "lunor-scan-"));
@@ -17,34 +18,57 @@ describe("scans", () => {
   it("scan-all discovers repos into the db", async () => {
     const app = buildApp({ dbPath: tmpDb() });
     const root = fixtureRoot();
-    await app.inject({ method: "POST", url: "/api/scan-folders", payload: { path: root } });
-    const res = await app.inject({ method: "POST", url: "/api/scan-folders/scan-all" });
+    await app.inject({
+      method: "POST",
+      url: "/api/scan-folders",
+      payload: { path: root },
+    });
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/scan-folders/scan-all",
+    });
     expect(res.statusCode).toBe(202);
     await app.scanQueue.onIdle();
-    const repos = (await app.inject({ method: "GET", url: "/api/repos" })).json();
-    expect(repos.map((r: any) => r.name).sort()).toEqual(["repo-1", "repo-2"]);
-    expect((await app.inject({ method: "GET", url: "/api/scans/current" })).json().state).toBe(
-      "done",
-    );
+    const repos = (
+      await app.inject({ method: "GET", url: "/api/repos" })
+    ).json() as RepoRow[];
+    expect(repos.map((r) => r.name).sort()).toEqual(["repo-1", "repo-2"]);
+    expect(
+      (await app.inject({ method: "GET", url: "/api/scans/current" })).json()
+        .state,
+    ).toBe("done");
   });
   it("rescan marks vanished repo as missing, does not delete it", async () => {
     const app = buildApp({ dbPath: tmpDb() });
     const root = fixtureRoot();
-    await app.inject({ method: "POST", url: "/api/scan-folders", payload: { path: root } });
+    await app.inject({
+      method: "POST",
+      url: "/api/scan-folders",
+      payload: { path: root },
+    });
     await app.inject({ method: "POST", url: "/api/scan-folders/scan-all" });
     await app.scanQueue.onIdle();
     rmSync(join(root, "repo-2"), { recursive: true });
     await app.inject({ method: "POST", url: "/api/scan-folders/scan-all" });
     await app.scanQueue.onIdle();
-    const repos = (await app.inject({ method: "GET", url: "/api/repos" })).json();
-    const gone = repos.find((r: any) => r.name === "repo-2");
+    const repos = (
+      await app.inject({ method: "GET", url: "/api/repos" })
+    ).json() as RepoRow[];
+    const gone = repos.find((r) => r.name === "repo-2");
+    if (!gone) {
+      throw new Error("repo-2 not found");
+    }
     expect(gone.isMissing).toBe(true);
   });
   it("disabled folder is not scanned", async () => {
     const app = buildApp({ dbPath: tmpDb() });
     const root = fixtureRoot();
     const created = (
-      await app.inject({ method: "POST", url: "/api/scan-folders", payload: { path: root } })
+      await app.inject({
+        method: "POST",
+        url: "/api/scan-folders",
+        payload: { path: root },
+      })
     ).json();
     await app.inject({
       method: "PATCH",
@@ -53,6 +77,8 @@ describe("scans", () => {
     });
     await app.inject({ method: "POST", url: "/api/scan-folders/scan-all" });
     await app.scanQueue.onIdle();
-    expect((await app.inject({ method: "GET", url: "/api/repos" })).json()).toHaveLength(0);
+    expect(
+      (await app.inject({ method: "GET", url: "/api/repos" })).json(),
+    ).toHaveLength(0);
   });
 });

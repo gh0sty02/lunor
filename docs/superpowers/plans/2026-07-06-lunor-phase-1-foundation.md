@@ -1460,7 +1460,7 @@ git add -A && git commit -m "feat(web): onboarding and dashboard repo list"
 **Files:**
 - Create: `packages/server/test/smoke.test.ts`
 
-- [ ] **Step 1: Smoke test (real HTTP, built SPA)**
+- [x] **Step 1: Smoke test (real HTTP, built SPA)**
 
 `packages/server/test/smoke.test.ts`:
 ```ts
@@ -1499,17 +1499,17 @@ describe("phase 1 gate", () => {
 });
 ```
 
-- [ ] **Step 2: Run the gate**
+- [x] **Step 2: Run the gate**
 
 Run: `pnpm --filter @lunor/web build && pnpm --filter @lunor/server test && pnpm typecheck && pnpm lint`
 Expected: all green.
 
-- [ ] **Step 3: Manual production check**
+- [x] **Step 3: Manual production check**
 
 Run: `pnpm --filter @lunor/server dev -- --db /tmp/lunor-prod-check.db`
 Expected: browser opens `http://localhost:3333`, SPA served by Fastify (not Vite), onboarding flow works end to end.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add -A && git commit -m "test: phase 1 gate - end-to-end smoke over real HTTP"
