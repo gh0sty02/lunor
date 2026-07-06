@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export function parseArgs(argv: string[]) {
@@ -34,7 +34,15 @@ async function main() {
   if (existsSync(webDist)) {
     const fastifyStatic = (await import("@fastify/static")).default;
     app.register(fastifyStatic, { root: webDist, wildcard: false });
-    app.get("/*", async (_req, reply) => reply.sendFile("index.html"));
+    app.get("/*", async (req, reply) => {
+      const assetPath = normalize(req.url.split("?")[0] ?? "").replace(
+        /^\/+/,
+        "",
+      );
+      const isAsset =
+        !assetPath.includes("..") && existsSync(join(webDist, assetPath));
+      return reply.sendFile(isAsset ? assetPath : "index.html");
+    });
   }
 
   await app.listen({ port: opts.port, host: "127.0.0.1" });

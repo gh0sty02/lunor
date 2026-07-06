@@ -2,7 +2,8 @@ import type { ScanStatusT } from "@lunor/shared";
 import { and, eq, inArray } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
 import type { Db } from "../db/index.js";
-import { repos, scanFolders } from "../db/schema.js";
+import { dependencyFolders, repos, scanFolders } from "../db/schema.js";
+import { detectDepFolders, dirSize } from "./disk.js";
 import { discoverRepos } from "./scanner.js";
 
 const now = () => new Date().toISOString();
@@ -18,7 +19,13 @@ export class ScanQueue {
   private cancelled = false;
   private running: Promise<void> | null = null;
 
-  constructor(private db: Db) {}
+  constructor(
+    private db: Db,
+    private settingsProvider: () => {
+      scanDepth: number;
+      ignoredFolders: string[];
+    },
+  ) {}
 
   status(): ScanStatusT {
     return { ...this.state };
@@ -64,7 +71,10 @@ export class ScanQueue {
         .all();
 
       for (const folder of targets) {
+        const settings = this.settingsProvider();
         const { repos: found } = await discoverRepos(folder.path, {
+          maxDepth: settings.scanDepth,
+          ignore: settings.ignoredFolders,
           shouldCancel: () => this.cancelled,
         });
         const foundPaths = new Set(found.map((r) => r.path));
@@ -139,6 +149,57 @@ export class ScanQueue {
         this.state.foldersWalked++;
         if (this.cancelled) break;
       }
+
+      this.state.state = "sizing";
+      const toSize = this.db
+        .select()
+        .from(repos)
+        .where(
+          and(
+            eq(repos.isMissing, 0),
+            inArray(
+              repos.scanFolderId,
+              targets.map((target) => target.id),
+            ),
+          ),
+        )
+        .all();
+
+      for (const repo of toSize) {
+        if (this.cancelled) break;
+
+        const depFolders = await detectDepFolders(repo.path);
+        let depsTotal = 0;
+        this.db
+          .delete(dependencyFolders)
+          .where(eq(dependencyFolders.repoId, repo.id))
+          .run();
+
+        for (const depFolder of depFolders) {
+          if (this.cancelled) break;
+          const size = await dirSize(depFolder.path, () => this.cancelled);
+          depsTotal += size;
+          this.db
+            .insert(dependencyFolders)
+            .values({
+              id: uuidv7(),
+              repoId: repo.id,
+              path: depFolder.path,
+              type: depFolder.type,
+              sizeBytes: size,
+              lastSeenAt: now(),
+            })
+            .run();
+        }
+
+        const total = await dirSize(repo.path, () => this.cancelled);
+        this.db
+          .update(repos)
+          .set({ sizeBytes: total, depsSizeBytes: depsTotal, updatedAt: now() })
+          .where(eq(repos.id, repo.id))
+          .run();
+      }
+
       this.state.state = this.cancelled ? "cancelled" : "done";
     } catch (e) {
       this.state.state = "failed";

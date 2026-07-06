@@ -64,6 +64,58 @@ export const ErrorEnvelope = z.object({
   }),
 });
 
+export const Settings = z.object({
+  editorCommand: z.string().min(1),
+  terminalCommand: z.string().min(1),
+  fileManagerCommand: z.string().min(1),
+  scanDepth: z.number().int().min(1).max(12),
+  ignoredFolders: z.array(z.string()),
+});
+export const SettingsPatch = Settings.partial();
+export const UpdateRepoBody = z.object({
+  note: z.string().max(2000).nullable().optional(),
+  isPinned: z.boolean().optional(),
+  isArchived: z.boolean().optional(),
+});
+export const DeleteDepsBody = z.object({
+  folderIds: z.array(z.string()).min(1),
+});
+export const DeleteDepsResult = z.object({
+  freedBytes: z.number(),
+  failed: z.array(z.object({ id: z.string(), reason: z.string() })),
+});
+export const DepFolder = z.object({
+  id: z.string(),
+  repoId: z.string(),
+  path: z.string(),
+  type: z.string(),
+  sizeBytes: z.number().nullable(),
+  lastSeenAt: z.string(),
+});
+export const CleanupSummary = z.object({
+  totalSizeBytes: z.number(),
+  totalDepsBytes: z.number(),
+  candidateCount: z.number(),
+});
+export const CleanupCandidate = z.object({
+  repo: Repo,
+  staleDays: z.number(),
+  depFolders: z.array(
+    z.object({
+      id: z.string(),
+      path: z.string(),
+      type: z.string(),
+      sizeBytes: z.number().nullable(),
+    }),
+  ),
+});
+
 export type ScanFolderT = z.infer<typeof ScanFolder>;
 export type RepoT = z.infer<typeof Repo>;
 export type ScanStatusT = z.infer<typeof ScanStatus>;
+export type SettingsT = z.infer<typeof Settings>;
+export type SettingsPatchT = z.infer<typeof SettingsPatch>;
+export type DeleteDepsResultT = z.infer<typeof DeleteDepsResult>;
+export type DepFolderT = z.infer<typeof DepFolder>;
+export type CleanupSummaryT = z.infer<typeof CleanupSummary>;
+export type CleanupCandidateT = z.infer<typeof CleanupCandidate>;

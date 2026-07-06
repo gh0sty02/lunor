@@ -29,6 +29,17 @@ CREATE TABLE IF NOT EXISTS repo_events (
   event_type TEXT NOT NULL, metadata_json TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE VIRTUAL TABLE IF NOT EXISTS repos_fts USING fts5(name, path, note, content='repos', content_rowid='rowid');
+CREATE TRIGGER IF NOT EXISTS repos_ai AFTER INSERT ON repos BEGIN
+  INSERT INTO repos_fts(rowid, name, path, note) VALUES (new.rowid, new.name, new.path, new.note);
+END;
+CREATE TRIGGER IF NOT EXISTS repos_ad AFTER DELETE ON repos BEGIN
+  INSERT INTO repos_fts(repos_fts, rowid, name, path, note) VALUES ('delete', old.rowid, old.name, old.path, old.note);
+END;
+CREATE TRIGGER IF NOT EXISTS repos_au AFTER UPDATE ON repos BEGIN
+  INSERT INTO repos_fts(repos_fts, rowid, name, path, note) VALUES ('delete', old.rowid, old.name, old.path, old.note);
+  INSERT INTO repos_fts(rowid, name, path, note) VALUES (new.rowid, new.name, new.path, new.note);
+END;
 CREATE INDEX IF NOT EXISTS idx_repos_scan_folder ON repos(scan_folder_id);
 CREATE INDEX IF NOT EXISTS idx_repos_last_opened ON repos(last_opened_at);
 CREATE INDEX IF NOT EXISTS idx_dep_folders_repo ON dependency_folders(repo_id);
@@ -46,6 +57,7 @@ export function openDb(path: string): OpenDbResult {
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("foreign_keys = ON");
   sqlite.exec(DDL);
+  sqlite.prepare("INSERT INTO repos_fts(repos_fts) VALUES ('rebuild')").run();
   const db = drizzle(sqlite, { schema });
   return { db, sqlite };
 }

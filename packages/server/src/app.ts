@@ -1,9 +1,13 @@
 import Fastify from "fastify";
 import { ZodError } from "zod";
 import { type Db, type OpenDbResult, openDb } from "./db/index.js";
+import { actionRoutes } from "./routes/actions.js";
+import { cleanupRoutes } from "./routes/cleanup.js";
 import { repoRoutes } from "./routes/repos.js";
 import { scanFolderRoutes } from "./routes/scan-folders.js";
 import { scanRoutes } from "./routes/scans.js";
+import { getSettings } from "./routes/settings.js";
+import { settingsRoutes } from "./routes/settings.js";
 import { ScanQueue } from "./services/scan-queue.js";
 
 declare module "fastify" {
@@ -30,12 +34,15 @@ export function buildApp(opts: { dbPath: string }) {
   const { db, sqlite } = openDb(opts.dbPath);
   app.decorate("db", db);
   app.decorate("sqlite", sqlite);
-  app.decorate("scanQueue", new ScanQueue(db));
+  app.decorate("scanQueue", new ScanQueue(db, () => getSettings(app)));
 
   app.get("/api/health", async () => ({ ok: true }));
   app.register(scanFolderRoutes);
   app.register(scanRoutes);
   app.register(repoRoutes);
+  app.register(settingsRoutes);
+  app.register(actionRoutes);
+  app.register(cleanupRoutes);
 
   app.setNotFoundHandler((_req, reply) =>
     reply
