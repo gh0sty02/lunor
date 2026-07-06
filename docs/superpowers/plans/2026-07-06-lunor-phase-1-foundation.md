@@ -821,7 +821,7 @@ export async function discoverRepos(
 - Produces: `ScanQueue` class - `enqueue(folderIds: string[] | "all"): void`, `status(): ScanStatusT`, `cancel(): void`, `onIdle(): Promise<void>` (test helper). Routes: `POST /api/scan-folders/:id/scan` → 202, `POST /api/scan-folders/scan-all` → 202, `GET /api/scans/current` → `ScanStatusT`, `POST /api/scans/cancel` → 202, `GET /api/repos` → `RepoT[]` (excludes `scanFolderId IS NULL`), upserts by repo path, marks vanished repos `isMissing`.
 - Consumes: `discoverRepos` (Task 6), schema (Task 2), `ApiError` (Task 4).
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
 `packages/server/test/scans.test.ts`:
 ```ts
@@ -877,9 +877,9 @@ describe("scans", () => {
 });
 ```
 
-- [ ] **Step 2: Run, verify fail** → FAIL.
+- [x] **Step 2: Run, verify fail** → FAIL.
 
-- [ ] **Step 3: Implement queue**
+- [x] **Step 3: Implement queue**
 
 `packages/server/src/services/scan-queue.ts`:
 ```ts
@@ -974,7 +974,7 @@ export class ScanQueue {
 }
 ```
 
-- [ ] **Step 4: Implement routes**
+- [x] **Step 4: Implement routes**
 
 `packages/server/src/routes/scans.ts`:
 ```ts
@@ -1040,9 +1040,9 @@ app.register(scanRoutes);
 app.register(repoRoutes);
 ```
 
-- [ ] **Step 5: Run, verify pass** - `pnpm --filter @lunor/server test` → PASS (all files).
+- [x] **Step 5: Run, verify pass** - `pnpm --filter @lunor/server test` → PASS (all files).
 
-- [ ] **Step 6: Commit** - `git commit -am "feat(server): scan queue, scan routes, repo list"`
+- [x] **Step 6: Commit** - `git commit -am "feat(server): scan queue, scan routes, repo list"`
 
 ---
 
