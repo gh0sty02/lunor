@@ -44,6 +44,7 @@ export function FolderMultiSelect({
     <div className="relative" ref={containerRef}>
       <button
         type="button"
+        title="Filter by scan folders"
         className="inline-flex min-w-[132px] items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-[13px] hover:border-[var(--border-strong)]"
         onClick={() => setOpen((value) => !value)}
       >
@@ -66,6 +67,7 @@ export function FolderMultiSelect({
                 <button
                   key={folder.id}
                   type="button"
+                  title={folder.path}
                   className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-xs hover:bg-[var(--surface-3)]"
                   onClick={() => toggle(folder.id)}
                 >

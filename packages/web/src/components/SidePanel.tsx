@@ -116,6 +116,7 @@ export function SidePanel({
       <button
         type="button"
         aria-label="Close modal"
+        title="Close modal"
         tabIndex={-1}
         className="modal-backdrop fixed inset-0 z-40 border-0 bg-black/70 p-0"
         onClick={onClose}
@@ -141,6 +142,7 @@ export function SidePanel({
           <button
             type="button"
             aria-label="Close modal"
+            title="Close modal"
             className="shrink-0 rounded-md p-2 hover:bg-[var(--surface-3)]"
             onClick={onClose}
           >
@@ -243,6 +245,7 @@ export function SidePanel({
                 </ul>
                 <button
                   type="button"
+                  title="Clean dependencies"
                   className="mt-4 inline-flex items-center gap-2 rounded-md border border-[var(--border)] px-3 py-2 text-sm font-medium hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
                   onClick={() => setShowDelete(true)}
                 >
@@ -364,6 +367,7 @@ function SecondaryButton({
   return (
     <button
       type="button"
+      title={label}
       className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] px-3 py-2 text-sm font-medium hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
       onClick={onClick}
     >

@@ -56,6 +56,7 @@ export function DeleteDepsDialog({
       <button
         type="button"
         aria-label="Close confirmation"
+        title="Close confirmation"
         tabIndex={-1}
         className="modal-backdrop fixed inset-0 z-50 border-0 bg-black/75 p-0"
         onClick={onClose}
@@ -100,6 +101,7 @@ export function DeleteDepsDialog({
         <div className="mt-6 flex justify-end gap-3">
           <button
             type="button"
+            title="Cancel"
             className="rounded-md border border-[var(--border)] px-4 py-2 text-sm hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
             onClick={onClose}
           >
@@ -107,6 +109,7 @@ export function DeleteDepsDialog({
           </button>
           <button
             type="button"
+            title={`Permanently delete ${fmtSize(total)}`}
             className="inline-flex items-center gap-2 rounded-md bg-[var(--danger)] px-4 py-2 text-sm font-medium text-[#190d0d] disabled:opacity-60"
             onClick={() => remove.mutate()}
             disabled={remove.isPending}

@@ -30,6 +30,7 @@ const indexRoute = createRoute({
     q: (search.q as string) ?? "",
     filter: (search.filter as string) ?? "all",
     sort: (search.sort as string) ?? "recently-modified",
+    sortDir: (search.sortDir as string) ?? "",
     folder: (search.folder as string) ?? "",
     repo: (search.repo as string) ?? "",
   }),

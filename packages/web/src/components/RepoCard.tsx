@@ -68,6 +68,7 @@ export function RepoCard({
     <motion.div
       role="button"
       tabIndex={0}
+      title={`Open ${repo.name}`}
       layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
@@ -102,6 +103,7 @@ export function RepoCard({
             <button
               type="button"
               aria-label={repo.isPinned ? "Unpin" : "Pin"}
+              title={repo.isPinned ? "Unpin" : "Pin"}
               className="motion-press rounded-md p-1 hover:bg-[var(--surface-3)]"
               style={{
                 color: repo.isPinned ? "var(--accent)" : "var(--text-2)",
@@ -147,6 +149,7 @@ export function RepoCard({
           </p>
           <button
             type="button"
+            title="Clean dependencies"
             className="motion-press mt-3 inline-flex items-center rounded-md border border-[var(--border)] px-3 py-2 text-sm font-medium hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
             onClick={(event) => {
               event.stopPropagation();
@@ -225,6 +228,8 @@ function CardAction({
   return (
     <motion.button
       type="button"
+      title={label}
+      aria-label={label}
       whileTap={{ scale: 0.97 }}
       transition={{ duration: 0.12 }}
       className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"

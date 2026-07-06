@@ -111,6 +111,11 @@ function FilterOverflow({
     <div className="relative" ref={containerRef}>
       <button
         type="button"
+        title={
+          activeIsOverflow
+            ? LABELS[active as keyof typeof LABELS]
+            : "More filters"
+        }
         className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium"
         style={{
           borderColor: activeIsOverflow ? "var(--accent)" : "var(--border)",
@@ -130,6 +135,7 @@ function FilterOverflow({
               <button
                 key={filter}
                 type="button"
+                title={LABELS[filter as keyof typeof LABELS]}
                 className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs hover:bg-[var(--surface-3)]"
                 style={{
                   color: filter === active ? "var(--text-1)" : "var(--text-2)",
@@ -190,6 +196,7 @@ export function FilterBar({
             <button
               type="button"
               aria-label="Clear search"
+              title="Clear search"
               className="absolute right-2 top-1/2 rounded p-1 -translate-y-1/2 hover:bg-[var(--surface-3)]"
               onClick={() => onSearchChange("")}
             >
@@ -225,6 +232,7 @@ export function FilterBar({
               key={filter}
               type="button"
               aria-pressed={active}
+              title={LABELS[filter]}
               onClick={() => onFilterChange(filter)}
               className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium"
               style={{

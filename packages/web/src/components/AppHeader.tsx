@@ -58,6 +58,7 @@ export function AppHeader({ title }: { title: string }) {
           <FolderManager />
           <button
             type="button"
+            title={isScanning ? "Scanning repos" : "Scan now"}
             className="inline-flex min-w-[104px] items-center justify-center gap-2 rounded-md border px-3 py-2 text-[13px] font-medium"
             style={{
               borderColor: isScanning ? "var(--border)" : "var(--accent)",
@@ -94,6 +95,7 @@ function NavLink({
   return (
     <Link
       to={to}
+      title={children}
       search={
         to === "/"
           ? {

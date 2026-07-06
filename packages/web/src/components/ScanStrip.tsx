@@ -41,6 +41,7 @@ export function ScanStrip() {
         </div>
         <button
           type="button"
+          title="Cancel scan"
           className="rounded-md px-2 py-1 text-xs font-medium hover:bg-[var(--surface-2)]"
           style={{ color: "var(--text-1)" }}
           onClick={async () => {

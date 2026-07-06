@@ -97,6 +97,7 @@ export function FolderManager() {
     <div className="relative" ref={containerRef}>
       <button
         type="button"
+        title="Scan folders"
         className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-[13px] font-medium hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]"
         onClick={() => setOpen((value) => !value)}
       >
@@ -114,6 +115,7 @@ export function FolderManager() {
             </div>
             <button
               type="button"
+              title="Scan now"
               className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] px-3 py-2 text-xs font-medium hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
               onClick={() => startScan.mutate()}
               disabled={startScan.isPending}
@@ -151,6 +153,7 @@ export function FolderManager() {
               />
               <button
                 type="button"
+                title="Browse folders"
                 className="inline-flex shrink-0 items-center gap-2 rounded-md border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
                 onClick={() => setBrowserOpen(true)}
               >
@@ -159,6 +162,7 @@ export function FolderManager() {
               </button>
               <button
                 type="submit"
+                title="Add folder"
                 className="inline-flex shrink-0 items-center gap-2 rounded-md bg-[var(--accent)] px-3 py-2 text-sm font-medium text-[var(--bg)] disabled:opacity-60"
                 disabled={add.isPending}
               >

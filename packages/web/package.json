@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "echo no-unit-tests"
+    "test": "pnpm --filter @lunor/server exec tsx --test ../../packages/web/src/lib/virtualScroll.test.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.8",

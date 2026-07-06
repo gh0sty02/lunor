@@ -64,6 +64,7 @@ export function Onboarding() {
           />
           <button
             type="submit"
+            title="Add folder"
             className="inline-flex items-center gap-2 rounded-md bg-[var(--accent)] px-4 py-2.5 font-medium text-[var(--bg)] disabled:opacity-60"
             disabled={add.isPending}
           >
@@ -92,6 +93,7 @@ export function Onboarding() {
             </ul>
             <button
               type="button"
+              title="Scan now"
               onClick={() => start.mutate()}
               className="mt-6 rounded-md bg-[var(--accent)] px-6 py-2.5 font-medium text-[var(--bg)] disabled:opacity-60"
               disabled={start.isPending}

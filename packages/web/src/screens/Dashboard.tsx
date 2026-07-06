@@ -2,7 +2,7 @@ import type { RepoT, ScanFolderT } from "@lunor/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { startTransition, useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client.js";
 import { AppHeader } from "../components/AppHeader.js";
 import { FilterBar } from "../components/FilterBar.js";
@@ -13,6 +13,30 @@ import { SidePanel } from "../components/SidePanel.js";
 
 const PREVIEW_LIMIT = 4;
 
+const DEFAULT_SORT_DIRECTIONS: Record<string, "asc" | "desc"> = {
+  name: "asc",
+  size: "desc",
+  "deps-size": "desc",
+  "recently-modified": "desc",
+  "recently-opened": "desc",
+  "least-recently-opened": "asc",
+  "most-opened": "desc",
+};
+
+function normalizeSort(sort: string, sortDir: string) {
+  if (sort === "name-desc") return { sort: "name", direction: "desc" as const };
+  if (sort === "size-asc") return { sort: "size", direction: "asc" as const };
+  if (sort === "deps-size-asc") {
+    return { sort: "deps-size", direction: "asc" as const };
+  }
+
+  const direction = sortDir === "asc" || sortDir === "desc" ? sortDir : null;
+  return {
+    sort,
+    direction: direction ?? DEFAULT_SORT_DIRECTIONS[sort] ?? "desc",
+  };
+}
+
 export function Dashboard() {
   const search = useSearch({ from: "/" });
   const navigate = useNavigate({ from: "/" });
@@ -21,18 +45,25 @@ export function Dashboard() {
   const [view, setView] = useState<"list" | "grid">(
     localStorage.getItem("lunor-view") === "grid" ? "grid" : "list",
   );
+  const activeSort = normalizeSort(search.sort, search.sortDir);
   const searchRef = useRef<HTMLInputElement>(null);
   const folders = useQuery({
     queryKey: ["scan-folders"],
     queryFn: () => api<ScanFolderT[]>("/api/scan-folders"),
   });
   const repos = useQuery({
-    queryKey: ["repos", search.q, search.filter, search.sort, search.folder],
+    queryKey: [
+      "repos",
+      search.q,
+      search.filter,
+      activeSort.sort,
+      search.folder,
+    ],
     queryFn: () => {
       const params = new URLSearchParams();
       if (search.q) params.set("q", search.q);
       if (search.filter) params.set("filter", search.filter);
-      if (search.sort) params.set("sort", search.sort);
+      if (activeSort.sort) params.set("sort", activeSort.sort);
       if (search.folder) params.set("folder", search.folder);
       return api<RepoT[]>(`/api/repos?${params.toString()}`);
     },
@@ -78,7 +109,13 @@ export function Dashboard() {
     localStorage.setItem("lunor-view", view);
   }, [view]);
 
-  const list = repos.data ?? [];
+  const list = useMemo(() => {
+    const rows = repos.data ?? [];
+    const defaultDirection =
+      DEFAULT_SORT_DIRECTIONS[activeSort.sort] ?? activeSort.direction;
+    if (activeSort.direction === defaultDirection) return rows;
+    return [...rows].reverse();
+  }, [activeSort.direction, activeSort.sort, repos.data]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -141,7 +178,7 @@ export function Dashboard() {
           search={{
             q: searchInput,
             filter: search.filter,
-            sort: search.sort,
+            sort: activeSort.sort,
             folder: search.folder,
           }}
           folders={folders.data ?? []}
@@ -150,7 +187,13 @@ export function Dashboard() {
             navigate({ search: (current) => ({ ...current, filter }) })
           }
           onSortChange={(sort) =>
-            navigate({ search: (current) => ({ ...current, sort }) })
+            navigate({
+              search: (current) => ({
+                ...current,
+                sort,
+                sortDir: DEFAULT_SORT_DIRECTIONS[sort] ?? "desc",
+              }),
+            })
           }
           onFolderChange={(folder) =>
             navigate({ search: (current) => ({ ...current, folder }) })
@@ -210,6 +253,7 @@ export function Dashboard() {
             </div>
             <button
               type="button"
+              title={view === "list" ? "Grid view" : "List view"}
               className="rounded-md border border-[var(--border)] px-3 py-2 text-[13px] hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]"
               onClick={() =>
                 setView((current) => (current === "list" ? "grid" : "list"))
@@ -235,10 +279,15 @@ export function Dashboard() {
                   search: (current) => ({ ...current, repo: repoId }),
                 })
               }
-              sort={search.sort}
-              onSortChange={(sort) =>
+              sort={activeSort.sort}
+              sortDirection={activeSort.direction}
+              onSortChange={(sort, direction) =>
                 navigate({
-                  search: (current) => ({ ...current, sort }),
+                  search: (current) => ({
+                    ...current,
+                    sort,
+                    sortDir: direction,
+                  }),
                   resetScroll: false,
                 })
               }
@@ -318,6 +367,7 @@ function PreviewSection({
         {hasMore ? (
           <button
             type="button"
+            title={actionLabel}
             className="motion-press flex min-h-[188px] items-center justify-center rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--surface-1)] px-4 text-sm font-medium hover:bg-[var(--surface-2)]"
             style={{ color: "var(--text-2)" }}
             onClick={onShowMore}
