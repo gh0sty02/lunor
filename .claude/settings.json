@@ -2,7 +2,7 @@
   "extraKnownMarketplaces": {
     "claude-toolkit": {
       "source": {
-        "source": "local",
+        "source": "directory",
         "path": "/home/ghosty/claude-toolkit"
       }
     }
