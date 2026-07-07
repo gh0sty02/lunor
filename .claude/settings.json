@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "claude-toolkit": {
+      "source": {
+        "source": "github",
+        "repo": "gh0sty02/claude-toolkit"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "dev-core@claude-toolkit": true,
+    "frontend@claude-toolkit": true
+  }
+}
