@@ -2,8 +2,8 @@
   "extraKnownMarketplaces": {
     "claude-toolkit": {
       "source": {
-        "source": "github",
-        "repo": "gh0sty02/claude-toolkit"
+        "source": "local",
+        "path": "/home/ghosty/claude-toolkit"
       }
     }
   },
