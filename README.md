@@ -86,7 +86,7 @@ This builds the web application and starts the local server. The server serves `
 
 ### Public landing page on Vercel
 
-The public landing page can be deployed as a static Vite site at [lunor.vercel.app](https://lunor.vercel.app/landing).
+The public landing page can be deployed as a static Vite site at [trylunor.vercel.app](https://trylunor.vercel.app/landing).
 
 In Vercel, create a project for this repository with:
 

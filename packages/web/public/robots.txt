@@ -2,4 +2,4 @@ User-agent: *
 Allow: /landing
 Disallow: /
 
-Sitemap: https://lunor.vercel.app/sitemap.xml
+Sitemap: https://trylunor.vercel.app/sitemap.xml
