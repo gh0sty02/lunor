@@ -1,285 +1,195 @@
 # Lunor
 
-Lunor is a local-first dashboard for developers who keep many code repositories on one machine.
-It scans folders you choose, indexes local Git repositories, shows their state in a browser UI, and gives you fast actions for opening, annotating, archiving, and cleaning them.
+> A calm, local-first command center for every repository on your machine.
 
-Lunor is designed as a calm developer tool rather than a cloud service.
-It runs on your machine, stores its data locally, and only scans folders you explicitly add.
+[![License: MIT](https://img.shields.io/badge/license-MIT-8b93ff.svg)](LICENSE)
+[![Node.js 22+](https://img.shields.io/badge/node.js-22%2B-53c990.svg)](https://nodejs.org/)
+[![pnpm 9](https://img.shields.io/badge/pnpm-9-f0a45d.svg)](https://pnpm.io/)
 
-## Status
+Lunor discovers Git repositories inside folders you choose, indexes them locally, and gives you a fast way to understand, open, annotate, archive, and clean them up.
 
-Lunor is in active early development.
-The core local scanning, repo indexing, dashboard, cleanup, and action flows are present, but packaging and distribution are still evolving.
+It is built for developers who have outgrown a terminal full of paths but do not want another cloud service in the middle of their workflow.
 
-This repository is intended to be open source under the MIT License.
+> **Project status**
+>
+> Lunor is in active early development. The core scanner, local index, dashboard, cleanup flow, and repository actions are working; packaging and distribution are still evolving.
 
-## What Lunor Does
+## Why Lunor?
 
-- Finds Git repositories inside user-selected scan folders.
-- Shows repo name, path, state, size, dependency size, and activity signals.
-- Supports list and grid dashboard views.
-- Provides sortable list columns for repo name, repo size, and dependency size.
-- Opens repos in VS Code, terminal, or the system file manager through configurable local commands.
-- Tracks repo actions and activity locally.
-- Lets you pin, archive, annotate, and remove repos from Lunor's index.
-- Identifies dependency folders such as `node_modules`, `.venv`, `.next`, `dist`, `build`, `target`, and cache folders.
-- Deletes selected dependency folders without deleting source code.
-- Shows cleanup candidates based on staleness and dependency weight.
+Large codebases tend to accumulate locally long before they are organized. Lunor gives that collection a quiet, searchable home without requiring an account, a hosted backend, or a full-machine scan.
 
-## What Lunor Does Not Do
+- **Local-first** — repository metadata and activity stay on your machine.
+- **Explicit scope** — Lunor only scans folders that you add.
+- **Storage visibility** — see which repositories and generated folders consume space.
+- **Fast actions** — open a repo in your editor, terminal, or file manager.
+- **Safe cleanup** — remove regenerable dependency folders without deleting source code.
 
-- It does not scan your whole machine by default.
-- It does not upload repository metadata to a remote service.
-- It does not delete source code as part of dependency cleanup.
-- It does not replace Git, GitHub Desktop, VS Code, or your terminal.
-- It does not require an account or cloud sync.
+## Features
 
-## Safety Model
+- Discover Git repositories recursively inside selected scan folders.
+- Search, filter, sort, pin, archive, and inspect repositories.
+- View repository state, path, branch, size, dependency size, and activity.
+- Add private notes to repositories.
+- Open repositories through configurable local commands.
+- Detect common dependency, build, cache, and virtual-environment folders.
+- Review cleanup candidates based on staleness and dependency weight.
+- Delete selected generated folders while preserving source code.
+- Track repository actions in a local activity log.
+- Use a responsive dashboard with list and grid views.
 
-Lunor separates disk-changing actions from index-only actions.
+## Safety model
 
-Cleaning dependencies deletes regenerable folders from disk.
-Examples include `node_modules`, `.venv`, `.next`, `dist`, `build`, and `target`.
+Lunor separates index-only actions from actions that touch files on disk.
 
-Archiving a repo only changes its default visibility inside Lunor.
-It does not move, modify, or delete the repo on disk.
+| Action | Effect |
+| --- | --- |
+| Archive | Changes the repository's visibility inside Lunor. Files are untouched. |
+| Remove from index | Removes Lunor's record. The repository directory is untouched. |
+| Clean dependencies | Deletes only selected regenerable dependency folders from disk. |
+| Scan | Searches only the folders explicitly added to Lunor. |
 
-Removing a repo from the index only removes Lunor's record.
-It does not remove the repository directory from disk.
+Lunor does not scan your whole machine by default, upload repository metadata, or require a cloud account.
 
-Scanning is limited to folders you add in the app.
-If you do not add a folder, Lunor does not discover repos in that folder.
+## Quick start
 
-## Screens
+### Requirements
 
-- Dashboard: search, filter, sort, inspect, and open repos.
-- Repo detail panel: view repo metadata, path, notes, storage, activity, and actions.
-- Scan folders menu: add, pause, remove, browse, and rescan indexed roots.
-- Cleanup: review stale repos with dependency folders that can be safely regenerated.
-- Onboarding: add the first folder to start indexing local repositories.
+- Node.js 22 or newer
+- pnpm 9
+- Git
 
-## Tech Stack
+VS Code, a terminal emulator, and a file manager are optional but useful for repository actions.
 
-- TypeScript monorepo managed with pnpm workspaces.
-- React 19 and Vite for the web UI.
-- Tailwind CSS v4 for styling.
-- TanStack Router for local routes and search params.
-- TanStack Query for API state.
-- TanStack Virtual for large repo lists.
-- Fastify for the local HTTP server.
-- SQLite through `better-sqlite3` and Drizzle ORM for local persistence.
-- Vitest for server tests.
-- Biome for linting and formatting checks.
-
-## Repository Layout
-
-```txt
-packages/
-  server/
-    src/
-      app.ts              Local Fastify app and route registration.
-      cli.ts              Local CLI entrypoint.
-      db/                 SQLite schema and database bootstrap.
-      routes/             HTTP API routes.
-      services/           Scanner, disk sizing, launchers, and queue logic.
-    test/                 Server and integration tests.
-  web/
-    src/
-      components/         Reusable UI components.
-      screens/            Dashboard, cleanup, and onboarding screens.
-      api/                Browser API client.
-      lib/                Formatting, repo actions, and UI helpers.
-  shared/
-    src/                  Shared DTOs and validation schemas.
-docs/                     Product, design, audit, and implementation notes.
-```
-
-## Requirements
-
-- Node.js 22 or newer is recommended.
-- pnpm 9 is used by this workspace.
-- Git must be available for repository discovery workflows.
-- VS Code, a terminal emulator, and a file manager are optional but useful for repo actions.
-
-## Install
+### Install
 
 ```bash
 pnpm install
 ```
 
-## Run In Development
-
-Run the whole app from the repository root:
+### Start development
 
 ```bash
 pnpm dev
 ```
 
-This starts the local API server and the Vite web app in parallel.
+This starts the local API server and Vite web application in parallel. Open the URL printed by Vite, add a scan folder, and start indexing.
 
-## Build And Run
-
-Build the web UI and then start the local server:
+### Build and run
 
 ```bash
 pnpm start
 ```
 
-The server serves `packages/web/dist` when the build output exists.
+This builds the web application and starts the local server. The server serves `packages/web/dist` when the build output exists.
 
-You can also run the packages separately.
+## Configuration and CLI
 
-Run the local API server in one terminal:
+Run the server directly during development:
 
 ```bash
 pnpm --filter @lunor/server dev -- --no-open
 ```
 
-Run the Vite web app in another terminal:
+The local server listens on `http://localhost:3333` by default.
+
+Common options:
 
 ```bash
-pnpm --filter @lunor/web dev
-```
-
-The Vite dev server proxies `/api` requests to `http://127.0.0.1:3333`.
-
-Open the URL printed by Vite.
-
-## Run The Local CLI
-
-The server package exposes the `lunor` CLI entrypoint after it is built for distribution.
-During development, use the server dev command:
-
-```bash
-pnpm --filter @lunor/server dev
-```
-
-By default, the server listens on:
-
-```txt
-http://localhost:3333
-```
-
-You can change the port:
-
-```bash
+# Change the port
 pnpm --filter @lunor/server dev -- --port 4000
-```
 
-You can change the database path:
-
-```bash
+# Use a custom database path
 pnpm --filter @lunor/server dev -- --db /tmp/lunor.db
-```
 
-You can prevent the browser from opening automatically:
-
-```bash
+# Prevent the browser from opening
 pnpm --filter @lunor/server dev -- --no-open
 ```
 
-## Build Only
+Lunor stores its SQLite database locally:
 
-```bash
-pnpm build
+- Windows: `%APPDATA%/lunor/lunor.db`
+- Linux, macOS, and WSL-like environments: `~/.config/lunor/lunor.db`
+
+Use `--db` to override the location.
+
+## Development commands
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm dev` | Run the API server and web app in parallel |
+| `pnpm start` | Build the web app and start the server |
+| `pnpm build` | Build the web app |
+| `pnpm test` | Run the workspace test suites |
+| `pnpm typecheck` | Run TypeScript checks across packages |
+| `pnpm lint` | Run Biome formatting and lint checks |
+
+## Architecture
+
+Lunor is a pnpm workspace with a local Fastify service, a React client, and shared validation contracts.
+
+```text
+packages/
+├── server/
+│   ├── src/
+│   │   ├── app.ts          Fastify app and route registration
+│   │   ├── cli.ts          Local server entrypoint
+│   │   ├── db/             SQLite schema and bootstrap
+│   │   ├── routes/         Local HTTP API
+│   │   └── services/       Scanner, sizing, actions, and queue logic
+│   └── test/               Server and integration tests
+├── web/
+│   └── src/
+│       ├── components/     Reusable interface components
+│       ├── screens/        Dashboard, cleanup, and onboarding
+│       ├── api/            Browser API client
+│       └── lib/            Formatting and UI helpers
+└── shared/
+    └── src/                Shared DTOs and Zod schemas
 ```
 
-This currently builds the web UI.
+### Technology
 
-## Test And Check
+- TypeScript
+- React 19 and Vite
+- Tailwind CSS v4 with project-specific design tokens
+- TanStack Router, Query, and Virtual
+- Fastify
+- SQLite through `better-sqlite3` and Drizzle ORM
+- Vitest
+- Biome
 
-Run all tests:
+## Scan scope
 
-```bash
-pnpm test
-```
+Lunor recursively searches repositories inside the scan roots you add. Discovery depth is bounded, and common dependency, build, cache, and Git-internal folders are skipped to keep scans predictable.
 
-Run type checks:
-
-```bash
-pnpm typecheck
-```
-
-Run lint and formatting checks:
-
-```bash
-pnpm lint
-```
-
-Run the web production build:
-
-```bash
-pnpm --filter @lunor/web build
-```
-
-## Data Storage
-
-Lunor stores its SQLite database locally.
-
-On Windows, the default database path is under `%APPDATA%/lunor/lunor.db`.
-
-On Linux, macOS, and WSL-like environments, the default database path is:
-
-```txt
-~/.config/lunor/lunor.db
-```
-
-You can override the path with `--db`.
-
-## Scan Scope
-
-Lunor only scans folders that you add.
-The scanner recursively searches for repositories inside those roots.
-It skips common dependency, build, cache, and Git internals folders while discovering repositories.
-
-The default discovery depth is intentionally bounded.
-This keeps scans predictable and avoids treating the entire filesystem as a project source.
-
-## Repo Actions
-
-Lunor can open a repository in:
-
-- VS Code.
-- A terminal.
-- The system file manager.
-
-The app stores action templates locally and chooses defaults based on platform detection.
-These commands run on your machine, so review settings before changing templates.
-
-## Cleanup
-
-Cleanup focuses on dependency folders that can be regenerated.
-It is intended for reclaiming disk space without deleting source code.
-
-Before deleting, Lunor lists the dependency folders and total space involved.
-The delete action targets only the selected dependency folder paths.
-
-## Accessibility And UI Principles
-
-The UI is built for repeated developer use.
-It favors dense but readable layouts, stable controls, visible state, and direct actions.
-
-Interactive controls include hover tooltips.
-List sorting preserves the virtualized list scroll position so changing columns does not throw the user back to the top.
+Repository sizing uses cached metadata when roots and lockfiles are unchanged. Where available, POSIX `du` provides a fast sizing path; environments without it use the TypeScript walker.
 
 ## Contributing
 
-Issues and pull requests are welcome.
+Issues, design feedback, and pull requests are welcome.
 
-Before opening a pull request, run:
+Before opening a pull request:
 
 ```bash
-pnpm test
+pnpm install
 pnpm typecheck
+pnpm test
 pnpm lint
-pnpm --filter @lunor/web build
+pnpm build
 ```
 
-Keep changes focused.
-Avoid speculative abstractions.
-Preserve local-first behavior and keep disk-affecting actions explicit.
+Keep changes focused, preserve local-first behavior, and include tests for new server behavior or data contracts.
+
+## Security and privacy
+
+Lunor is designed to run locally. It stores its database on the local machine and does not upload repository metadata as part of its normal operation.
+
+If you discover a security issue, please avoid posting sensitive details in a public issue. Contact the maintainers privately first so the issue can be assessed responsibly.
+
+## Roadmap
+
+The current development focus is improving the core local workflow, packaging, and distribution. The project will continue to prioritize predictable scans, safe cleanup, and a low-friction developer experience.
 
 ## License
 
-Lunor is licensed under the MIT License.
-See [LICENSE](LICENSE).
+Lunor is available under the [MIT License](LICENSE).
