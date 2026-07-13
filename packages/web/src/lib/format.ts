@@ -52,3 +52,24 @@ export function shortPath(path: string) {
   if (parts.length <= 3) return path;
   return `.../${parts.slice(-3).join("/")}`;
 }
+
+export function repoPathContext(
+  path: string,
+  repoName: string,
+  repos: Array<{ name: string; path: string }> = [],
+) {
+  const parts = path.split(/[\\/]+/u).filter(Boolean);
+  const name = parts.at(-1);
+  if (name !== repoName || parts.length < 2) return path;
+
+  const parent = parts.at(-2);
+  if (!parent) return path;
+
+  const hasDuplicateName = repos.some(
+    (repo) => repo.name === repoName && repo.path !== path,
+  );
+  if (hasDuplicateName && parts.length >= 3) {
+    return `${parts.at(-3)} / ${parent}`;
+  }
+  return parent;
+}
