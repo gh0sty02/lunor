@@ -82,6 +82,34 @@ pnpm start
 
 This builds the web application and starts the local server. The server serves `packages/web/dist` when the build output exists.
 
+## Deployment
+
+### Public landing page on Vercel
+
+The public landing page can be deployed as a static Vite site at [lunor.vercel.app](https://lunor.vercel.app/landing).
+
+In Vercel, create a project for this repository with:
+
+| Setting | Value |
+| --- | --- |
+| Framework preset | Vite |
+| Install command | `pnpm install --frozen-lockfile` |
+| Build command | `pnpm --filter @lunor/web build` |
+| Output directory | `packages/web/dist` |
+
+The deployment includes the landing page, metadata, manifest, `robots.txt`, and sitemap. The dashboard routes are not a hosted multi-user service; they require the local Lunor server and access to the machine's repositories.
+
+### Run the full app locally
+
+For the complete experience, run Lunor on the machine that contains your repositories:
+
+```bash
+pnpm install
+pnpm start
+```
+
+Vercel cannot safely provide the full local workflow because the server needs local filesystem access, a local SQLite database, and permission to launch the user's editor, terminal, and file manager. Hosting those pieces would require a separate remote backend and a different security model.
+
 ## Configuration and CLI
 
 Run the server directly during development:
