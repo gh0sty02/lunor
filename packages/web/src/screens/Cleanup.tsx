@@ -10,6 +10,7 @@ import { ServerError } from "../App.js";
 import { api } from "../api/client.js";
 import { AppHeader } from "../components/AppHeader.js";
 import { DeleteDepsDialog } from "../components/DeleteDepsDialog.js";
+import { ScanStrip } from "../components/ScanStrip.js";
 import { SidePanel } from "../components/SidePanel.js";
 import { cleanupStats } from "../lib/cleanupStats.js";
 import { fmtSize, rel } from "../lib/format.js";
@@ -49,6 +50,7 @@ export function Cleanup() {
   return (
     <main className="app-shell">
       <AppHeader />
+      <ScanStrip />
       <section className="cleanup-content">
         <CleanupStats stats={stats} />
         <section className="clean-list">

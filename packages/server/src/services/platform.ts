@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-export type Platform = "linux" | "wsl" | "win32";
+export type Platform = "linux" | "wsl" | "darwin" | "win32";
 
 export function detectPlatform(env?: {
   platform?: string;
@@ -9,6 +9,7 @@ export function detectPlatform(env?: {
 }): Platform {
   const platform = env?.platform ?? process.platform;
   if (platform === "win32") return "win32";
+  if (platform === "darwin") return "darwin";
 
   let procVersion = env?.procVersion;
   if (procVersion === undefined) {

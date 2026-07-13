@@ -6,6 +6,7 @@ import { api } from "../api/client.js";
 import { AppHeader } from "../components/AppHeader.js";
 import { FilterBar } from "../components/FilterBar.js";
 import { RepoGrid, RepoList } from "../components/RepoList.js";
+import { ScanStrip } from "../components/ScanStrip.js";
 import { SidePanel } from "../components/SidePanel.js";
 import { fmtSize } from "../lib/format.js";
 
@@ -71,6 +72,7 @@ export function Dashboard() {
   return (
     <main className="app-shell">
       <AppHeader />
+      <ScanStrip />
       <section className="dashboard-content">
         <FilterBar
           inputRef={searchRef}

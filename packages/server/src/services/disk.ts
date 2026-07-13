@@ -1,6 +1,8 @@
+import { spawn } from "node:child_process";
 import { opendir, stat } from "node:fs/promises";
-import { basename, join, sep } from "node:path";
+import { basename, join } from "node:path";
 import { mapWithConcurrency } from "./concurrency.js";
+import { detectPlatform } from "./platform.js";
 
 export const DEP_TYPES = [
   "node_modules",
@@ -25,6 +27,104 @@ export const DEP_TYPES = [
 const DEP_SET = new Set<string>(DEP_TYPES);
 const STAT_CONCURRENCY = 32;
 const OPENDIR_BUFFER_SIZE = 1024;
+const LOCKFILES = [
+  "package-lock.json",
+  "pnpm-lock.yaml",
+  "bun.lockb",
+  "poetry.lock",
+  "Cargo.lock",
+] as const;
+let duAvailable: boolean | null = null;
+
+export function parseDuOutput(output: string, mac = false): number {
+  const line = output.trim().split(/\r?\n/).find(Boolean);
+  if (!line) return 0;
+  const value = Number.parseInt(line.split(/\s+/u, 1)[0] ?? "", 10);
+  if (!Number.isFinite(value)) return 0;
+  return mac ? value * 1024 : value;
+}
+
+export async function readMtime(path: string): Promise<number | null> {
+  try {
+    return Math.trunc((await stat(path)).mtimeMs);
+  } catch {
+    return null;
+  }
+}
+
+export async function lockfileMtime(repoPath: string): Promise<number | null> {
+  const mtimes = await Promise.all(
+    LOCKFILES.map((name) => readMtime(join(repoPath, name))),
+  );
+  const present = mtimes.filter((value): value is number => value !== null);
+  return present.length > 0 ? Math.max(...present) : null;
+}
+
+export function canReuseRepoSize(
+  cached: {
+    sizedAt: string | null;
+    rootMtimeMs: number | null;
+    lockfileMtimeMs: number | null;
+  },
+  current: { rootMtimeMs: number | null; lockfileMtimeMs: number | null },
+) {
+  return Boolean(
+    cached.sizedAt &&
+      cached.rootMtimeMs !== null &&
+      cached.rootMtimeMs === current.rootMtimeMs &&
+      cached.lockfileMtimeMs === current.lockfileMtimeMs,
+  );
+}
+
+export function canReuseDependencySize(
+  cached: { rootMtimeMs: number | null; sizeBytes: number | null },
+  currentRootMtimeMs: number | null,
+) {
+  return (
+    cached.rootMtimeMs !== null &&
+    cached.rootMtimeMs === currentRootMtimeMs &&
+    cached.sizeBytes !== null
+  );
+}
+
+async function hasDu() {
+  if (duAvailable !== null) return duAvailable;
+  if (detectPlatform() === "win32") {
+    duAvailable = false;
+    return false;
+  }
+  duAvailable = await new Promise<boolean>((resolve) => {
+    const child = spawn("du", ["--version"]);
+    child.once("error", () => resolve(false));
+    child.once("close", (code) => resolve(code === 0 || code === 1));
+  });
+  return duAvailable;
+}
+
+async function duSize(path: string, shouldCancel?: () => boolean) {
+  const mac = detectPlatform() === "darwin";
+  const args = mac ? ["-sk", path] : ["-sb", path];
+  if (shouldCancel?.()) return 0;
+  return new Promise<number>((resolve, reject) => {
+    const child = spawn("du", args);
+    let output = "";
+    let error = "";
+    child.stdout.on("data", (chunk: Buffer) => {
+      output += chunk.toString();
+    });
+    child.stderr.on("data", (chunk: Buffer) => {
+      error += chunk.toString();
+    });
+    child.once("error", reject);
+    child.once("close", (code) => {
+      if (code === 0 || code === 1) resolve(parseDuOutput(output, mac));
+      else
+        reject(
+          new Error(error.trim() || `du exited with ${code ?? "unknown"}`),
+        );
+    });
+  });
+}
 
 async function* walkFiles(
   root: string,
@@ -83,27 +183,33 @@ export async function sizeRepoAndDeps(
   repoPath: string,
   depFolders: { path: string; type: string }[],
   shouldCancel?: () => boolean,
+  cachedDepSizes: Map<string, number> = new Map(),
 ): Promise<{ totalBytes: number; depSizes: Map<string, number> }> {
   const depSizes = new Map<string, number>(depFolders.map((d) => [d.path, 0]));
-  const depPaths = [...depSizes.keys()];
-  let totalBytes = 0;
-
-  for await (const files of walkFiles(repoPath, shouldCancel)) {
-    const sizes = await statSizes(files);
-    for (let i = 0; i < files.length; i++) {
-      const size = sizes[i];
-      const file = files[i];
-      if (size === undefined || file === undefined) continue;
-      totalBytes += size;
-      const owner = depPaths.find(
-        (depPath) => file === depPath || file.startsWith(depPath + sep),
-      );
-      if (owner !== undefined) {
-        depSizes.set(owner, (depSizes.get(owner) ?? 0) + size);
-      }
-    }
+  const uncached = depFolders.filter(
+    (folder) => !cachedDepSizes.has(folder.path),
+  );
+  if (await hasDu()) {
+    const totalBytes = await duSize(repoPath, shouldCancel);
+    const measured = await mapWithConcurrency(
+      uncached,
+      8,
+      async (folder) =>
+        [folder.path, await duSize(folder.path, shouldCancel)] as const,
+    );
+    for (const [path, size] of measured) depSizes.set(path, size);
+    for (const [path, size] of cachedDepSizes) depSizes.set(path, size);
+    return { totalBytes, depSizes };
   }
-
+  const totalBytes = await dirSize(repoPath, shouldCancel);
+  const measured = await mapWithConcurrency(
+    uncached,
+    8,
+    async (folder) =>
+      [folder.path, await dirSize(folder.path, shouldCancel)] as const,
+  );
+  for (const [path, size] of measured) depSizes.set(path, size);
+  for (const [path, size] of cachedDepSizes) depSizes.set(path, size);
   return { totalBytes, depSizes };
 }
 

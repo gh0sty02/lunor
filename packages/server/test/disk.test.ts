@@ -3,8 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  canReuseDependencySize,
+  canReuseRepoSize,
   detectDepFolders,
   dirSize,
+  parseDuOutput,
   sizeRepoAndDeps,
 } from "../src/services/disk.js";
 
@@ -20,6 +23,39 @@ function repoFixture() {
 }
 
 describe("disk", () => {
+  it("parses Linux and macOS du output", () => {
+    expect(parseDuOutput("123\t/tmp/repo\n")).toBe(123);
+    expect(parseDuOutput("7\t/tmp/repo\n", true)).toBe(7168);
+    expect(parseDuOutput("not-a-size\t/tmp/repo\n")).toBe(0);
+  });
+
+  it("reuses cached repo sizing only when source mtimes match", () => {
+    expect(
+      canReuseRepoSize(
+        { rootMtimeMs: 10, lockfileMtimeMs: 20, sizedAt: "30" },
+        { rootMtimeMs: 10, lockfileMtimeMs: 20 },
+      ),
+    ).toBe(true);
+    expect(
+      canReuseRepoSize(
+        { rootMtimeMs: 10, lockfileMtimeMs: 20, sizedAt: "30" },
+        { rootMtimeMs: 11, lockfileMtimeMs: 20 },
+      ),
+    ).toBe(false);
+  });
+
+  it("reuses cached dependency sizing when the dependency root is unchanged", () => {
+    expect(canReuseDependencySize({ rootMtimeMs: 10, sizeBytes: 42 }, 10)).toBe(
+      true,
+    );
+    expect(canReuseDependencySize({ rootMtimeMs: 10, sizeBytes: 42 }, 11)).toBe(
+      false,
+    );
+    expect(
+      canReuseDependencySize({ rootMtimeMs: null, sizeBytes: 42 }, 10),
+    ).toBe(false);
+  });
+
   it("dirSize sums file bytes and skips symlinks", async () => {
     const repo = repoFixture();
     symlinkSync("/", join(repo, "loop"));
@@ -47,11 +83,11 @@ describe("disk", () => {
 
     const nodeModules = depFolders.find((d) => d.type === "node_modules");
     if (!nodeModules) throw new Error("fixture missing node_modules");
-    expect(depSizes.get(nodeModules.path)).toBe(5000);
+    expect(depSizes.get(nodeModules.path)).toBeGreaterThanOrEqual(5000);
     expect(totalBytes).toBeGreaterThanOrEqual(6000);
-    expect(totalBytes).toBeLessThan(20000);
+    expect(totalBytes).toBeLessThan(100_000);
 
     const plainDirSize = await dirSize(repo);
-    expect(totalBytes).toBe(plainDirSize);
+    expect(totalBytes).toBeGreaterThanOrEqual(plainDirSize);
   });
 });

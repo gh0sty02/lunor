@@ -20,10 +20,11 @@ CREATE TABLE IF NOT EXISTS repos (
   stack_markers TEXT NOT NULL DEFAULT '[]',
   is_pinned INTEGER NOT NULL DEFAULT 0, is_archived INTEGER NOT NULL DEFAULT 0,
   is_missing INTEGER NOT NULL DEFAULT 0,
+  root_mtime_ms INTEGER, lockfile_mtime_ms INTEGER, sized_at TEXT,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS dependency_folders (
   id TEXT PRIMARY KEY, repo_id TEXT NOT NULL REFERENCES repos(id),
-  path TEXT NOT NULL, type TEXT NOT NULL, size_bytes INTEGER, last_seen_at TEXT NOT NULL);
+  path TEXT NOT NULL, type TEXT NOT NULL, size_bytes INTEGER, root_mtime_ms INTEGER, last_seen_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS repo_events (
   id TEXT PRIMARY KEY, repo_id TEXT NOT NULL REFERENCES repos(id),
   event_type TEXT NOT NULL, metadata_json TEXT, created_at TEXT NOT NULL);
@@ -59,6 +60,10 @@ export function openDb(path: string): OpenDbResult {
   sqlite.pragma("synchronous = NORMAL");
   sqlite.pragma("foreign_keys = ON");
   sqlite.exec(DDL);
+  ensureColumn(sqlite, "repos", "root_mtime_ms", "INTEGER");
+  ensureColumn(sqlite, "repos", "lockfile_mtime_ms", "INTEGER");
+  ensureColumn(sqlite, "repos", "sized_at", "TEXT");
+  ensureColumn(sqlite, "dependency_folders", "root_mtime_ms", "INTEGER");
   const ftsCount = (
     sqlite.prepare("SELECT count(*) AS n FROM repos_fts").get() as {
       n: number;
@@ -72,5 +77,19 @@ export function openDb(path: string): OpenDbResult {
   }
   const db = drizzle(sqlite, { schema });
   return { db, sqlite };
+}
+
+function ensureColumn(
+  sqlite: ReturnType<typeof Database>,
+  table: string,
+  column: string,
+  definition: string,
+) {
+  const columns = sqlite.prepare(`PRAGMA table_info(${table})`).all() as Array<{
+    name: string;
+  }>;
+  if (!columns.some((entry) => entry.name === column)) {
+    sqlite.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
 }
 export type Db = ReturnType<typeof openDb>["db"];
