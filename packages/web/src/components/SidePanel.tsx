@@ -55,15 +55,37 @@ export function SidePanel({
     panelRef.current?.focus();
   }, [repo?.note]);
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const outside = (event: MouseEvent) => {
       if (!panelRef.current?.contains(event.target as Node)) onClose();
     };
     const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !showDelete) onClose();
+      if (event.key === "Escape" && !showDelete) {
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab" || !panelRef.current) return;
+      const focusable = [
+        ...panelRef.current.querySelectorAll<HTMLElement>(
+          "button, textarea, [href], input, select, [tabindex]:not([tabindex='-1'])",
+        ),
+      ];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("mousedown", outside);
     window.addEventListener("keydown", key);
     return () => {
+      document.body.style.overflow = previousOverflow;
       document.removeEventListener("mousedown", outside);
       window.removeEventListener("keydown", key);
     };
@@ -135,160 +157,189 @@ export function SidePanel({
       .then(() => toast("Path copied."))
       .catch(() => toast("Could not copy path."));
   return (
-    <aside
-      ref={panelRef}
-      className="repo-panel"
-      tabIndex={-1}
-      aria-labelledby="repo-detail-title"
-    >
-      <div className="panel-header">
-        <span
-          className={`status-dot ${state.toLowerCase()}`}
-          aria-label={state}
-        />
-        <h2 id="repo-detail-title">{repo.name}</h2>
-        {repo.gitStatus === "dirty" ? (
-          <span className="dirty-badge">dirty</span>
-        ) : null}
-        <button
-          type="button"
-          className="icon-btn panel-close"
-          aria-label="Close details"
-          title="Close details"
-          onClick={onClose}
-        >
-          <X size={17} />
-        </button>
-      </div>
-      <div className="panel-path">
-        <span title={repo.path}>{repo.path}</span>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Copy path"
-          title="Copy path"
-          onClick={copyPath}
-        >
-          <Copy size={14} />
-        </button>
-      </div>
-      <dl className="panel-details">
-        <Detail label="Branch" value={repo.currentBranch} mono />
-        <Detail label="State" value={repoStateLabel(repo)} />
-        <Detail label="Repo size" value={fmtSize(repo.sizeBytes)} mono />
-        <Detail
-          label="Dependency size"
-          value={
-            repo.depsSizeBytes === null ? null : fmtSize(repo.depsSizeBytes)
-          }
-          mono
-        />
-        <Detail
-          label="Last activity"
-          value={repo.lastModifiedAt ? rel(repo.lastModifiedAt) : null}
-          mono
-        />
-      </dl>
-      <div className="panel-actions">
-        <OpenButton
-          label="Editor"
-          icon={<Code2 size={14} />}
-          onClick={() => repoAction.mutate("open-vscode")}
-        />
-        <OpenButton
-          label="Terminal"
-          icon={<Terminal size={14} />}
-          onClick={() => repoAction.mutate("open-terminal")}
-        />
-        <OpenButton
-          label="Files"
-          icon={<FolderOpen size={14} />}
-          onClick={() => repoAction.mutate("open-file-manager")}
-        />
-      </div>
-      <label className="panel-label" htmlFor="repo-note">
-        Notes
-      </label>
-      <textarea
-        id="repo-note"
-        value={note}
-        onChange={(event) => {
-          setNote(event.target.value);
-          setNoteStatus("idle");
-        }}
-        onBlur={() => saveNote.mutate(note)}
-        placeholder="Add a note for future you"
-        className="panel-note"
+    <>
+      <div
+        className="drawer-backdrop"
+        aria-hidden="true"
+        onMouseDown={onClose}
       />
-      {noteStatus !== "idle" ? (
-        <span className="note-status">
-          {noteStatus === "saving" ? (
-            <>
-              <LoaderCircle size={12} />
-              Saving…
-            </>
-          ) : (
-            <>
-              <Check size={12} />
-              Saved
-            </>
-          )}
-        </span>
-      ) : null}
-      <div className="panel-danger">
-        <DangerAction
-          label={repo.isArchived ? "Unarchive" : "Archive"}
-          consequence="Changes visibility, not files on disk."
-          icon={
-            repo.isArchived ? (
-              <ArchiveRestore size={14} />
+      <aside
+        ref={panelRef}
+        className="repo-panel"
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="repo-detail-title"
+      >
+        <div className="panel-header">
+          <span
+            className={`status-dot ${state.toLowerCase()}`}
+            aria-label={state}
+          />
+          <h2 id="repo-detail-title">{repo.name}</h2>
+          {repo.gitStatus === "dirty" ? (
+            <span className="dirty-badge">dirty</span>
+          ) : null}
+          <button
+            type="button"
+            className="icon-btn panel-close"
+            aria-label="Close details"
+            title="Close details"
+            onClick={onClose}
+          >
+            <X size={17} />
+          </button>
+        </div>
+        <div className="panel-path">
+          <span title={repo.path}>{repo.path}</span>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Copy path"
+            title="Copy path"
+            onClick={copyPath}
+          >
+            <Copy size={14} />
+          </button>
+        </div>
+        <dl className="panel-details">
+          <Detail label="Branch" value={repo.currentBranch} mono />
+          <Detail label="State" value={repoStateLabel(repo)} />
+          <Detail label="Repo size" value={fmtSize(repo.sizeBytes)} mono />
+          <Detail
+            label="Dependency size"
+            value={
+              repo.depsSizeBytes === null ? null : fmtSize(repo.depsSizeBytes)
+            }
+            mono
+          />
+          <Detail
+            label="Last activity"
+            value={repo.lastModifiedAt ? rel(repo.lastModifiedAt) : null}
+            mono
+          />
+        </dl>
+        <div className="panel-actions">
+          <OpenButton
+            label="Editor"
+            icon={<Code2 size={14} />}
+            onClick={() => repoAction.mutate("open-vscode")}
+          />
+          <OpenButton
+            label="Terminal"
+            icon={<Terminal size={14} />}
+            onClick={() => repoAction.mutate("open-terminal")}
+          />
+          <OpenButton
+            label="Files"
+            icon={<FolderOpen size={14} />}
+            onClick={() => repoAction.mutate("open-file-manager")}
+          />
+        </div>
+        <label className="panel-label" htmlFor="repo-note">
+          Notes
+        </label>
+        <textarea
+          id="repo-note"
+          value={note}
+          onChange={(event) => {
+            setNote(event.target.value);
+            setNoteStatus("idle");
+          }}
+          onBlur={() => saveNote.mutate(note)}
+          placeholder="Add a note for future you"
+          className="panel-note"
+        />
+        {noteStatus !== "idle" ? (
+          <span className="note-status">
+            {noteStatus === "saving" ? (
+              <>
+                <LoaderCircle size={12} />
+                Saving…
+              </>
             ) : (
-              <Archive size={14} />
-            )
-          }
-          onClick={() => {
-            if (
-              window.confirm(
-                repo.isArchived
-                  ? `Unarchive ${repo.name}?`
-                  : `Archive ${repo.name}?`,
+              <>
+                <Check size={12} />
+                Saved
+              </>
+            )}
+          </span>
+        ) : null}
+        <div className="panel-danger">
+          <DangerAction
+            label={repo.isArchived ? "Unarchive" : "Archive"}
+            consequence="Changes visibility, not files on disk."
+            tone={repo.isArchived ? "neutral" : "warning"}
+            icon={
+              repo.isArchived ? (
+                <ArchiveRestore size={14} />
+              ) : (
+                <Archive size={14} />
               )
-            )
-              archive.mutate(!repo.isArchived);
-          }}
-        />
-        <DangerAction
-          label="Remove from index"
-          consequence="Stops tracking without touching the repo on disk."
-          icon={<FolderX size={14} />}
-          onClick={() => {
-            if (window.confirm(`Remove ${repo.name} from the Lunor index?`))
-              remove.mutate();
-          }}
-        />
-      </div>
-      {depFolders.data?.length ? (
-        <button
-          type="button"
-          className="panel-clean"
-          onClick={() => setShowDelete(true)}
-        >
-          <Trash2 size={14} />
-          Clean dependencies
-        </button>
-      ) : null}
-      {events.data?.length ? (
-        <p className="panel-events">{events.data.length} recorded actions</p>
-      ) : null}
-      {showDelete && depFolders.data ? (
-        <DeleteDepsDialog
-          repoId={repo.id}
-          folders={depFolders.data}
-          onDone={() => setShowDelete(false)}
-          onClose={() => setShowDelete(false)}
-        />
-      ) : null}
-    </aside>
+            }
+            onClick={() => {
+              if (
+                window.confirm(
+                  repo.isArchived
+                    ? `Unarchive ${repo.name}?`
+                    : `Archive ${repo.name}?`,
+                )
+              )
+                archive.mutate(!repo.isArchived);
+            }}
+          />
+          <DangerAction
+            label="Remove from index"
+            consequence="Stops tracking without touching the repo on disk."
+            tone="danger"
+            icon={<FolderX size={14} />}
+            onClick={() => {
+              if (window.confirm(`Remove ${repo.name} from the Lunor index?`))
+                remove.mutate();
+            }}
+          />
+          {depFolders.data?.length ? (
+            <DangerAction
+              label="Clean dependencies"
+              consequence="Deletes generated dependency folders from disk."
+              tone="danger"
+              icon={<Trash2 size={14} />}
+              onClick={() => setShowDelete(true)}
+            />
+          ) : null}
+        </div>
+        {events.data?.length ? (
+          <section
+            className="panel-event-log"
+            aria-labelledby="activity-log-title"
+          >
+            <div className="panel-event-heading">
+              <strong id="activity-log-title">Activity log</strong>
+              <span>
+                {events.data.length}{" "}
+                {events.data.length === 1 ? "event" : "events"}
+              </span>
+            </div>
+            <ul>
+              {events.data.map((event) => (
+                <li key={event.id}>
+                  <span>{eventLabel(event.eventType)}</span>
+                  <time dateTime={event.createdAt}>{rel(event.createdAt)}</time>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {showDelete && depFolders.data ? (
+          <DeleteDepsDialog
+            repoId={repo.id}
+            folders={depFolders.data}
+            onDone={() => setShowDelete(false)}
+            onClose={() => setShowDelete(false)}
+          />
+        ) : null}
+      </aside>
+    </>
   );
 }
 
@@ -304,6 +355,25 @@ function Detail({
     </div>
   ) : null;
 }
+
+function eventLabel(eventType: string) {
+  const labels: Record<string, string> = {
+    deps_deleted: "Cleaned dependencies",
+    open_file_manager: "Opened file manager",
+    open_remote: "Opened remote",
+    open_terminal: "Opened terminal",
+    open_vscode: "Opened in VS Code",
+    repo_archived: "Archived repository",
+    repo_unarchived: "Unarchived repository",
+  };
+  return (
+    labels[eventType] ??
+    eventType
+      .replaceAll("_", " ")
+      .replace(/^./, (letter) => letter.toUpperCase())
+  );
+}
+
 function OpenButton({
   label,
   icon,
@@ -319,17 +389,23 @@ function OpenButton({
 function DangerAction({
   label,
   consequence,
+  tone,
   icon,
   onClick,
 }: {
   label: string;
   consequence: string;
+  tone: "neutral" | "warning" | "danger";
   icon: ReactNode;
   onClick: () => void;
 }) {
   return (
     <div>
-      <button type="button" className="danger-action" onClick={onClick}>
+      <button
+        type="button"
+        className={`danger-action danger-action-${tone}`}
+        onClick={onClick}
+      >
         {icon}
         {label}
       </button>
