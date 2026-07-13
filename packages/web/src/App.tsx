@@ -1,9 +1,9 @@
 import type { ScanFolderT } from "@lunor/shared";
 import { useQuery } from "@tanstack/react-query";
+import { RefreshCw, ServerOff } from "lucide-react";
 import { api } from "./api/client.js";
 import { Dashboard } from "./screens/Dashboard.js";
 import { Onboarding } from "./screens/Onboarding.js";
-import { RefreshCw, ServerOff } from "lucide-react";
 
 export function App() {
   const folders = useQuery({
@@ -21,7 +21,10 @@ export function ServerError({ onRetry }: { onRetry: () => void }) {
       <section className="server-error-panel" role="alert">
         <ServerOff size={22} aria-hidden="true" />
         <h1>Cannot reach the Lunor server</h1>
-        <p>We tried <code>http://localhost:3333</code>. Start the local server and retry.</p>
+        <p>
+          We tried <code>http://localhost:3333</code>. Start the local server
+          and retry.
+        </p>
         <button type="button" className="btn btn-ghost" onClick={onRetry}>
           <RefreshCw size={14} /> Retry
         </button>

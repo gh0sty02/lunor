@@ -66,7 +66,6 @@ export function RepoCard({
   const depsClass = repo.depsSizeBytes === null ? "size-shimmer" : "";
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: contains nested interactive buttons, so a real <button> wrapper is invalid HTML
     <motion.div
       role="button"
       tabIndex={0}
@@ -141,7 +140,13 @@ export function RepoCard({
         <p className={`font-mono ${sizeClass}`}>
           <AnimatedSize value={repo.sizeBytes} />
         </p>
-        {repo.currentBranch ? <p className="font-mono">{repo.currentBranch}</p> : <p className="font-mono" style={{ color: "var(--text-3)" }}>No branch</p>}
+        {repo.currentBranch ? (
+          <p className="font-mono">{repo.currentBranch}</p>
+        ) : (
+          <p className="font-mono" style={{ color: "var(--text-3)" }}>
+            No branch
+          </p>
+        )}
         <p className={`font-mono ${depsClass}`}>
           <AnimatedSize value={repo.depsSizeBytes} prefix="deps " />
         </p>

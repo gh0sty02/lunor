@@ -30,10 +30,17 @@ export function AppHeader({ title: _title }: { title?: string }) {
   return (
     <header className="app-header">
       <div className="app-header-inner">
-        <div className="wordmark"><span className="moon-dot" aria-hidden="true" />Lunor</div>
+        <div className="wordmark">
+          <span className="moon-dot" aria-hidden="true" />
+          Lunor
+        </div>
         <nav className="app-nav">
-          <NavLink to="/" active={pathname === "/"}>Dashboard</NavLink>
-          <NavLink to="/cleanup" active={pathname === "/cleanup"}>Cleanup</NavLink>
+          <NavLink to="/" active={pathname === "/"}>
+            Dashboard
+          </NavLink>
+          <NavLink to="/cleanup" active={pathname === "/cleanup"}>
+            Cleanup
+          </NavLink>
         </nav>
         <div className="header-actions">
           <FolderManager />
@@ -77,7 +84,18 @@ function NavLink({
     <Link
       to={to}
       title={children}
-      search={to === "/" ? {} : {}}
+      search={
+        to === "/"
+          ? {
+              q: "",
+              filter: "all",
+              sort: "recently-modified",
+              sortDir: "",
+              folder: "",
+              repo: "",
+            }
+          : { repo: "" }
+      }
       className="nav-link"
       style={{
         background: active ? "var(--surface-2)" : "transparent",
