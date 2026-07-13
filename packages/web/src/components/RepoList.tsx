@@ -3,6 +3,7 @@ import { Code2, FolderOpen, Terminal } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import { fmtSize, rel, repoPathContext } from "../lib/format.js";
 import { useRepoAction } from "../lib/useRepoAction.js";
+import { AnimatedCount, AnimatedSize } from "./AnimatedMetric.js";
 
 export function RepoList({
   repos,
@@ -19,8 +20,11 @@ export function RepoList({
   return (
     <section className="repo-list" aria-label="Repositories">
       <div className="list-head">
-        <b>{repos.length} repositories</b> · {fmtSize(total)} indexed · last
-        scan <span>{lastScan ? rel(lastScan) : "not yet"}</span>
+        <b>
+          <AnimatedCount value={repos.length} /> repositories
+        </b>{" "}
+        · <AnimatedSize value={total} /> indexed · last scan{" "}
+        <span>{lastScan ? rel(lastScan) : "not yet"}</span>
       </div>
       {repos.map((repo) => (
         <RepoRow
@@ -108,13 +112,17 @@ function RepoRow({
       ) : (
         <span />
       )}
-      <div className="repo-size mono">{fmtSize(repo.sizeBytes)}</div>
+      <div className="repo-size mono">
+        <AnimatedSize value={repo.sizeBytes} />
+      </div>
       <div
         className={`repo-deps mono ${repo.depsSizeBytes === null ? "muted" : ""}`}
       >
-        {repo.depsSizeBytes === null
-          ? "no deps"
-          : `deps ${fmtSize(repo.depsSizeBytes)}`}
+        {repo.depsSizeBytes === null ? (
+          "no deps"
+        ) : (
+          <AnimatedSize value={repo.depsSizeBytes} prefix="deps " />
+        )}
       </div>
       <div
         className={`repo-when mono ${state === "Stale" ? "muted" : ""}`}
@@ -222,12 +230,12 @@ function RepoGridCard({
         {repo.currentBranch ? (
           <span className="branch-chip">{repo.currentBranch}</span>
         ) : null}
-        <span>{fmtSize(repo.sizeBytes)}</span>
-        <span>
-          {repo.depsSizeBytes === null
-            ? "no deps"
-            : `deps ${fmtSize(repo.depsSizeBytes)}`}
-        </span>
+        <AnimatedSize value={repo.sizeBytes} />
+        {repo.depsSizeBytes === null ? (
+          <span>no deps</span>
+        ) : (
+          <AnimatedSize value={repo.depsSizeBytes} prefix="deps " />
+        )}
         <span>{rel(repo.lastModifiedAt).replace(" ago", "")}</span>
       </div>
     </div>

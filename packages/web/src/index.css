@@ -145,6 +145,65 @@ select option {
 .modal-surface {
   animation: modal-in 220ms var(--ease-out);
 }
+.delete-modal {
+  padding: 22px;
+}
+.delete-modal-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+.delete-modal-heading h2 {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.delete-modal-heading p {
+  margin: 6px 0 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.delete-modal-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--danger);
+}
+.delete-modal-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--border));
+  border-radius: 8px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--danger) 5%, var(--surface-1));
+  font-size: 12px;
+}
+.delete-modal-total .font-mono {
+  color: var(--text-1);
+  font-size: 13px;
+}
+.delete-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 18px;
+}
+.modal-danger-action {
+  transition: filter 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+.modal-danger-action:hover {
+  filter: brightness(1.08);
+}
+.modal-danger-action:active {
+  transform: scale(0.98);
+}
 
 .menu-surface {
   animation: menu-in 180ms var(--ease-out);

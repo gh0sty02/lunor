@@ -6,8 +6,10 @@ import type {
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { ServerError } from "../App.js";
 import { api } from "../api/client.js";
+import { AnimatedCount, AnimatedSize } from "../components/AnimatedMetric.js";
 import { AppHeader } from "../components/AppHeader.js";
 import { DeleteDepsDialog } from "../components/DeleteDepsDialog.js";
 import { ScanStrip } from "../components/ScanStrip.js";
@@ -101,13 +103,22 @@ function CleanupStats({ stats }: { stats: ReturnType<typeof cleanupStats> }) {
   return (
     <section className="stat-strip">
       <Stat
-        value={fmtSize(stats.reclaimableBytes)}
+        value={<AnimatedSize value={stats.reclaimableBytes} />}
         label="reclaimable now"
         accent
       />
-      <Stat value={fmtSize(stats.totalSizeBytes)} label="indexed repos" />
-      <Stat value={fmtSize(stats.totalDepsBytes)} label="dependency weight" />
-      <Stat value={String(stats.candidateCount)} label="candidates" />
+      <Stat
+        value={<AnimatedSize value={stats.totalSizeBytes} />}
+        label="indexed repos"
+      />
+      <Stat
+        value={<AnimatedSize value={stats.totalDepsBytes} />}
+        label="dependency weight"
+      />
+      <Stat
+        value={<AnimatedCount value={stats.candidateCount} />}
+        label="candidates"
+      />
       <p className="stat-note">
         Cleanup deletes regenerable dependency folders only. Source files and
         Git history are never touched.
@@ -119,7 +130,7 @@ function Stat({
   value,
   label,
   accent = false,
-}: { value: string; label: string; accent?: boolean }) {
+}: { value: ReactNode; label: string; accent?: boolean }) {
   return (
     <div className="stat">
       <span className={`stat-value mono ${accent ? "accent" : ""}`}>
@@ -161,14 +172,16 @@ function CleanupRow({
         Stale · modified{" "}
         {rel(candidate.repo.lastModifiedAt).replace(" ago", "")}
       </div>
-      <div className="clean-size mono">{fmtSize(size)}</div>
+      <div className="clean-size mono">
+        <AnimatedSize value={size} />
+      </div>
       <div className="sizebar">
         <span className="size-track">
           <span style={{ width: `${width}%` }} />
         </span>
         <span className="mono">
-          {fmtSize(size)} in {candidate.depFolders.length} folders -{" "}
-          {candidate.depFolders.map((folder) => folder.type).join(", ")}
+          <AnimatedSize value={size} /> in {candidate.depFolders.length} folders
+          - {candidate.depFolders.map((folder) => folder.type).join(", ")}
         </span>
       </div>
       <button
@@ -179,7 +192,7 @@ function CleanupRow({
           onClean();
         }}
       >
-        Clean {fmtSize(size)}…
+        Clean <AnimatedSize value={size} />…
       </button>
     </div>
   );

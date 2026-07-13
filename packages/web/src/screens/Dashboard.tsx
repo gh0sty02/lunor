@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client.js";
+import { AnimatedSize } from "../components/AnimatedMetric.js";
 import { AppHeader } from "../components/AppHeader.js";
 import { FilterBar } from "../components/FilterBar.js";
 import { RepoGrid, RepoList } from "../components/RepoList.js";
@@ -194,7 +195,9 @@ function PinnedStrip({
             />
             <span className="pin-name">{repo.name}</span>
             <span className="pin-path">{repo.path}</span>
-            <span className="pin-size mono">{fmtSize(repo.sizeBytes)}</span>
+            <span className="pin-size mono">
+              <AnimatedSize value={repo.sizeBytes} />
+            </span>
           </div>
         ))}
       </div>
