@@ -196,10 +196,19 @@ select option {
   margin-top: 18px;
 }
 .modal-danger-action {
-  transition: filter 180ms var(--ease-out), transform 180ms var(--ease-out);
+  border: 1px solid color-mix(in srgb, var(--danger) 55%, var(--border));
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  transition:
+    border-color 180ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    color 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
 }
 .modal-danger-action:hover {
-  filter: brightness(1.08);
+  border-color: var(--danger);
+  color: #ff8986;
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
 }
 .modal-danger-action:active {
   transform: scale(0.98);

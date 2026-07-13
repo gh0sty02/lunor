@@ -1,6 +1,6 @@
 import type { DeleteDepsResultT, DepFolderT } from "@lunor/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { LoaderCircle, TriangleAlert } from "lucide-react";
+import { LoaderCircle, Trash2, TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
 import { api } from "../api/client.js";
 import { fmtSize } from "../lib/format.js";
@@ -115,18 +115,21 @@ export function DeleteDepsDialog({
           </button>
           <button
             type="button"
-            title={`Permanently delete ${fmtSize(total)}`}
-            className="modal-danger-action inline-flex items-center gap-2 rounded-md bg-[var(--danger)] px-4 py-2 text-sm font-medium text-[#190d0d] disabled:opacity-60"
+            title="Confirm delete"
+            className="modal-danger-action inline-flex items-center gap-2 rounded-md px-3 py-2 text-[13px] font-semibold disabled:opacity-60"
             onClick={() => remove.mutate()}
             disabled={remove.isPending}
           >
             {remove.isPending ? (
               <>
                 <LoaderCircle size={14} className="animate-spin" />
-                Deleting
+                Clearing
               </>
             ) : (
-              `Permanently delete ${fmtSize(total)}`
+              <>
+                <Trash2 size={14} />
+                Confirm delete
+              </>
             )}
           </button>
         </div>
