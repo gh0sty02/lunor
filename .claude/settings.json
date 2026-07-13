@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "claude-toolkit": {
+      "source": {
+        "source": "directory",
+        "path": "/home/ghosty/claude-toolkit"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "dev-core@claude-toolkit": true,
+    "frontend@claude-toolkit": true
+  }
+}

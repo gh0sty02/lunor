@@ -1,350 +1,265 @@
 import type { RepoT } from "@lunor/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import { motion } from "framer-motion";
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Code2,
-  FolderOpen,
-  Star,
-  Terminal,
-  Trash2,
-} from "lucide-react";
+import { Code2, FolderOpen, Terminal } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
-import { useLayoutEffect, useRef } from "react";
-import { api } from "../api/client.js";
-import { fmtSize, repoStateLabel, shortPath } from "../lib/format.js";
-import { restoreVirtualScrollTop } from "../lib/virtualScroll.js";
-import { toast } from "./Toaster.js";
-
-const SORT_NAME = {
-  sort: "name",
-  label: "Repo",
-  direction: "asc" as const,
-};
-const SORT_SIZE = {
-  sort: "size",
-  label: "Repo size",
-  direction: "desc" as const,
-};
-const SORT_DEPS_SIZE = {
-  sort: "deps-size",
-  label: "Dependency size",
-  direction: "desc" as const,
-};
+import { fmtSize, rel, repoPathContext } from "../lib/format.js";
+import { useRepoAction } from "../lib/useRepoAction.js";
+import { AnimatedCount, AnimatedSize } from "./AnimatedMetric.js";
 
 export function RepoList({
   repos,
-  selectedIndex,
-  onSelectIndex,
   onOpenRepo,
-  sort,
-  sortDirection,
-  onSortChange,
+  pathContextRepos = repos,
+  lastScan,
 }: {
   repos: RepoT[];
-  selectedIndex: number;
-  onSelectIndex: (index: number) => void;
-  onOpenRepo: (repoId: string) => void;
-  sort: string;
-  sortDirection: "asc" | "desc";
-  onSortChange: (sort: string, direction: "asc" | "desc") => void;
+  onOpenRepo: (repoId: string, trigger?: HTMLElement) => void;
+  pathContextRepos?: RepoT[];
+  lastScan?: string | null;
 }) {
-  const parentRef = useRef<HTMLDivElement>(null);
-  const savedScrollTop = useRef<number | null>(null);
-  const qc = useQueryClient();
-  const rowVirtualizer = useVirtualizer({
-    count: repos.length,
-    getScrollElement: () => parentRef.current,
-    estimateSize: () => 52,
-    overscan: 8,
-  });
-  const pin = useMutation({
-    mutationFn: ({ repoId, isPinned }: { repoId: string; isPinned: boolean }) =>
-      api(`/api/repos/${repoId}`, {
-        method: "PATCH",
-        body: JSON.stringify({ isPinned }),
-      }),
-    onMutate: async ({ repoId, isPinned }) => {
-      await qc.cancelQueries({ queryKey: ["repos"] });
-      qc.setQueriesData({ queryKey: ["repos"] }, (old: RepoT[] | undefined) =>
-        old?.map((row) => (row.id === repoId ? { ...row, isPinned } : row)),
-      );
-    },
-    onError: (error) => {
-      toast(error.message);
-      qc.invalidateQueries({ queryKey: ["repos"] });
-    },
-    onSettled: () => qc.invalidateQueries(),
-  });
-  const remove = useMutation({
-    mutationFn: (repoId: string) =>
-      api(`/api/repos/${repoId}/index`, { method: "DELETE" }),
-    onSuccess: () => {
-      qc.invalidateQueries();
-      toast("Removed from index.");
-    },
-    onError: (error) => toast(error.message),
-  });
-  const repoAction = useMutation({
-    mutationFn: ({ repoId, action }: { repoId: string; action: string }) =>
-      api(`/api/repos/${repoId}/${action}`, { method: "POST" }),
-    onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: ["repo-events", variables.repoId] });
-      qc.invalidateQueries({ queryKey: ["repos"] });
-      toast("Repo action completed.");
-    },
-    onError: (error) => toast(`Could not open repo. ${error.message}`),
-  });
-  useLayoutEffect(() => {
-    restoreVirtualScrollTop(parentRef.current, savedScrollTop);
-  });
-  const handleSortChange = (
-    nextSort: string,
-    nextDirection: "asc" | "desc",
-  ) => {
-    savedScrollTop.current = parentRef.current?.scrollTop ?? null;
-    onSortChange(nextSort, nextDirection);
-  };
-
+  const total = repos.reduce((sum, repo) => sum + (repo.sizeBytes ?? 0), 0);
   return (
-    <div className="overflow-hidden rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)]">
-      <div
-        className="grid grid-cols-[minmax(0,1.8fr)_minmax(0,1.4fr)_120px_110px_130px_132px] gap-4 border-b border-[var(--border)] px-4 py-3 text-[11px] font-medium uppercase tracking-[0.08em]"
-        style={{ color: "var(--text-3)" }}
-      >
-        <SortableHeader
-          column={SORT_NAME}
-          activeSort={sort}
-          activeDirection={sortDirection}
-          onSortChange={handleSortChange}
+    <section className="repo-list" aria-label="Repositories">
+      <div className="list-head">
+        <b>
+          <AnimatedCount value={repos.length} /> repositories
+        </b>{" "}
+        · <AnimatedSize value={total} /> indexed · last scan{" "}
+        <span>{lastScan ? rel(lastScan) : "not yet"}</span>
+      </div>
+      {repos.map((repo) => (
+        <RepoRow
+          key={repo.id}
+          repo={repo}
+          onOpen={(trigger) => onOpenRepo(repo.id, trigger)}
+          pathContextRepos={pathContextRepos}
         />
-        <span>Path</span>
-        <span>State</span>
-        <SortableHeader
-          column={SORT_SIZE}
-          activeSort={sort}
-          activeDirection={sortDirection}
-          onSortChange={handleSortChange}
+      ))}
+    </section>
+  );
+}
+
+export function RepoGrid({
+  repos,
+  onOpenRepo,
+  pathContextRepos = repos,
+}: {
+  repos: RepoT[];
+  onOpenRepo: (repoId: string, trigger?: HTMLElement) => void;
+  pathContextRepos?: RepoT[];
+}) {
+  return (
+    <section className="repo-grid" aria-label="Repositories">
+      {repos.map((repo) => (
+        <RepoGridCard
+          key={repo.id}
+          repo={repo}
+          onOpen={(trigger) => onOpenRepo(repo.id, trigger)}
+          pathContextRepos={pathContextRepos}
         />
-        <SortableHeader
-          column={SORT_DEPS_SIZE}
-          activeSort={sort}
-          activeDirection={sortDirection}
-          onSortChange={handleSortChange}
-        />
-        <span>Actions</span>
+      ))}
+    </section>
+  );
+}
+
+function RepoRow({
+  repo,
+  onOpen,
+  pathContextRepos,
+}: {
+  repo: RepoT;
+  onOpen: (trigger: HTMLElement) => void;
+  pathContextRepos: RepoT[];
+}) {
+  const action = useRepoAction(repo.id);
+  const state = repo.isMissing
+    ? "Missing"
+    : repo.gitStatus === "dirty"
+      ? "Dirty"
+      : rel(repo.lastModifiedAt).includes("d") &&
+          Number.parseInt(rel(repo.lastModifiedAt), 10) > 14
+        ? "Stale"
+        : "Active";
+  return (
+    <div
+      className="repo-row"
+      aria-label={`Open details for ${repo.name}`}
+      onClick={(event) => onOpen(event.currentTarget)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onOpen(event.currentTarget);
+        }
+      }}
+      role="button"
+      tabIndex={0}
+    >
+      <span
+        className={`status-dot ${state.toLowerCase()}`}
+        title={state}
+        aria-label={state}
+      />
+      <div className="repo-name">
+        <span>{repo.name}</span>
+        {repo.gitStatus === "dirty" ? (
+          <span className="dirty-badge">dirty</span>
+        ) : null}
+      </div>
+      <div className="repo-path" title={repo.path}>
+        {repoPathContext(repo.path, repo.name, pathContextRepos)}
+      </div>
+      {repo.currentBranch ? (
+        <span className="branch-chip">{repo.currentBranch}</span>
+      ) : (
+        <span />
+      )}
+      <div className="repo-size mono">
+        <AnimatedSize value={repo.sizeBytes} />
       </div>
       <div
-        ref={parentRef}
-        data-repo-list-scroll
-        className="overflow-auto"
-        style={{
-          height: `min(70vh, ${Math.max(repos.length * 52, 52)}px)`,
-        }}
+        className={`repo-deps mono ${repo.depsSizeBytes === null ? "muted" : ""}`}
       >
-        <div
-          style={{
-            height: rowVirtualizer.getTotalSize(),
-            position: "relative",
+        {repo.depsSizeBytes === null ? (
+          "no deps"
+        ) : (
+          <AnimatedSize value={repo.depsSizeBytes} prefix="deps " />
+        )}
+      </div>
+      <div
+        className={`repo-when mono ${state === "Stale" ? "muted" : ""}`}
+        title={repo.lastModifiedAt ?? "No modification date"}
+      >
+        {rel(repo.lastModifiedAt).replace(" ago", "")}
+      </div>
+      <div className="row-actions">
+        <Action
+          label="Open in editor"
+          icon={<Code2 size={14} />}
+          onClick={(event) => {
+            event.stopPropagation();
+            action.mutate("open-vscode");
           }}
-        >
-          {rowVirtualizer.getVirtualItems().map((item) => {
-            const repo = repos[item.index];
-            if (!repo) return null;
-            const selected = item.index === selectedIndex;
-            return (
-              // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard opening is handled by the parent list's Enter key handler
-              <div
-                key={repo.id}
-                className="group absolute left-0 top-0 grid w-full grid-cols-[minmax(0,1.8fr)_minmax(0,1.4fr)_120px_110px_130px_132px] items-center gap-4 px-4 text-[13px]"
-                style={{
-                  transform: `translateY(${item.start}px)`,
-                  height: item.size,
-                  borderBottom: "1px solid var(--border)",
-                  background: selected ? "var(--surface-2)" : "transparent",
-                  opacity: repo.isMissing ? 0.62 : 1,
-                }}
-                onMouseEnter={() => onSelectIndex(item.index)}
-                onClick={() => onOpenRepo(repo.id)}
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{
-                        background:
-                          repo.isMissing || repo.gitStatus === "dirty"
-                            ? "var(--warn)"
-                            : "var(--ok)",
-                      }}
-                    />
-                    <span className="truncate font-medium">{repo.name}</span>
-                    <button
-                      type="button"
-                      aria-label={repo.isPinned ? "Unpin repo" : "Pin repo"}
-                      title={repo.isPinned ? "Unpin repo" : "Pin repo"}
-                      className="rounded p-1 hover:bg-[var(--surface-3)]"
-                      style={{
-                        color: repo.isPinned
-                          ? "var(--accent)"
-                          : "var(--text-3)",
-                      }}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        pin.mutate({
-                          repoId: repo.id,
-                          isPinned: !repo.isPinned,
-                        });
-                      }}
-                    >
-                      <Star
-                        size={13}
-                        fill={repo.isPinned ? "var(--accent)" : "none"}
-                      />
-                    </button>
-                  </div>
-                </div>
-                <span
-                  className="truncate font-mono text-[12px]"
-                  style={{ color: "var(--text-2)" }}
-                  title={repo.path}
-                >
-                  {shortPath(repo.path)}
-                </span>
-                <span
-                  className="truncate text-xs"
-                  style={{ color: "var(--text-2)" }}
-                >
-                  {repoStateLabel(repo)}
-                </span>
-                <span
-                  className={`font-mono text-[12px] ${repo.sizeBytes === null ? "size-shimmer" : ""}`}
-                >
-                  {fmtSize(repo.sizeBytes)}
-                </span>
-                <span
-                  className={`font-mono text-[12px] ${repo.depsSizeBytes === null ? "size-shimmer" : ""}`}
-                >
-                  {fmtSize(repo.depsSizeBytes)}
-                </span>
-                <div className="flex justify-end gap-1">
-                  <InlineAction
-                    icon={<Code2 size={12} />}
-                    label="Code"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      repoAction.mutate({
-                        repoId: repo.id,
-                        action: "open-vscode",
-                      });
-                    }}
-                  />
-                  <InlineAction
-                    icon={<Terminal size={12} />}
-                    label="Terminal"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      repoAction.mutate({
-                        repoId: repo.id,
-                        action: "open-terminal",
-                      });
-                    }}
-                  />
-                  <InlineAction
-                    icon={<FolderOpen size={12} />}
-                    label="Files"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      repoAction.mutate({
-                        repoId: repo.id,
-                        action: "open-file-manager",
-                      });
-                    }}
-                  />
-                  {repo.isMissing ? (
-                    <InlineAction
-                      icon={<Trash2 size={12} />}
-                      label="Remove"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        remove.mutate(repo.id);
-                      }}
-                    />
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        />
+        <Action
+          label="Open terminal"
+          icon={<Terminal size={14} />}
+          onClick={(event) => {
+            event.stopPropagation();
+            action.mutate("open-terminal");
+          }}
+        />
+        <Action
+          label="Reveal in file manager"
+          icon={<FolderOpen size={14} />}
+          onClick={(event) => {
+            event.stopPropagation();
+            action.mutate("open-file-manager");
+          }}
+        />
       </div>
     </div>
   );
 }
 
-function SortableHeader({
-  column,
-  activeSort,
-  activeDirection,
-  onSortChange,
+function RepoGridCard({
+  repo,
+  onOpen,
+  pathContextRepos,
 }: {
-  column: typeof SORT_NAME | typeof SORT_SIZE | typeof SORT_DEPS_SIZE;
-  activeSort: string;
-  activeDirection: "asc" | "desc";
-  onSortChange: (sort: string, direction: "asc" | "desc") => void;
+  repo: RepoT;
+  onOpen: (trigger: HTMLElement) => void;
+  pathContextRepos: RepoT[];
 }) {
-  const reverseDirection = activeDirection === "asc" ? "desc" : "asc";
-  const active = column.sort === activeSort;
-  const visibleDirection = active ? activeDirection : column.direction;
-  const Icon = active
-    ? visibleDirection === "asc"
-      ? ArrowUp
-      : ArrowDown
-    : ArrowUpDown;
+  const action = useRepoAction(repo.id);
+  const state = repo.isMissing
+    ? "Missing"
+    : repo.gitStatus === "dirty"
+      ? "Dirty"
+      : "Active";
+  const run = (
+    event: MouseEvent<HTMLButtonElement>,
+    command: "open-vscode" | "open-terminal" | "open-file-manager",
+  ) => {
+    event.stopPropagation();
+    action.mutate(command);
+  };
   return (
-    <button
-      type="button"
-      title={`Sort by ${column.label}`}
-      className="inline-flex items-center gap-1 whitespace-nowrap text-left uppercase tracking-[0.08em] hover:text-[var(--text-1)]"
-      style={{ color: active ? "var(--text-1)" : "inherit" }}
-      onClick={() =>
-        onSortChange(column.sort, active ? reverseDirection : column.direction)
-      }
+    <div
+      className="repo-card-compact"
+      aria-label={`Open details for ${repo.name}`}
+      role="button"
+      tabIndex={0}
+      onClick={(event) => onOpen(event.currentTarget)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onOpen(event.currentTarget);
+        }
+      }}
     >
-      {column.label}
-      <Icon size={11} style={{ opacity: active ? 1 : 0.45 }} />
-    </button>
+      <div className="compact-line">
+        <span
+          className={`status-dot ${state.toLowerCase()}`}
+          aria-label={state}
+        />
+        <b>{repo.name}</b>
+        {repo.gitStatus === "dirty" ? (
+          <span className="dirty-badge">dirty</span>
+        ) : null}
+        <div className="row-actions">
+          <Action
+            label="Open in editor"
+            icon={<Code2 size={14} />}
+            onClick={(event) => run(event, "open-vscode")}
+          />
+          <Action
+            label="Open terminal"
+            icon={<Terminal size={14} />}
+            onClick={(event) => run(event, "open-terminal")}
+          />
+          <Action
+            label="Reveal in file manager"
+            icon={<FolderOpen size={14} />}
+            onClick={(event) => run(event, "open-file-manager")}
+          />
+        </div>
+      </div>
+      <div className="repo-path" title={repo.path}>
+        {repoPathContext(repo.path, repo.name, pathContextRepos)}
+      </div>
+      <div className="compact-meta">
+        {repo.currentBranch ? (
+          <span className="branch-chip">{repo.currentBranch}</span>
+        ) : null}
+        <AnimatedSize value={repo.sizeBytes} />
+        {repo.depsSizeBytes === null ? (
+          <span>no deps</span>
+        ) : (
+          <AnimatedSize value={repo.depsSizeBytes} prefix="deps " />
+        )}
+        <span>{rel(repo.lastModifiedAt).replace(" ago", "")}</span>
+      </div>
+    </div>
   );
 }
 
-function InlineAction({
-  icon,
+function Action({
   label,
+  icon,
   onClick,
 }: {
-  icon: ReactNode;
   label: string;
+  icon: ReactNode;
   onClick: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   return (
-    <motion.button
+    <button
       type="button"
-      title={label}
+      className="icon-btn"
       aria-label={label}
-      whileTap={{ scale: 0.97 }}
-      transition={{ duration: 0.12 }}
-      className="group/action relative inline-flex items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-2)] p-1.5 hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
+      title={label}
       onClick={onClick}
     >
       {icon}
-      <span
-        className="pointer-events-none absolute left-1/2 top-full z-10 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px] opacity-0 shadow-sm transition-opacity duration-100 group-hover/action:opacity-100"
-        style={{ color: "var(--text-1)" }}
-      >
-        {label}
-      </span>
-    </motion.button>
+    </button>
   );
 }

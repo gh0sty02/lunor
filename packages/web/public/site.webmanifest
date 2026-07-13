@@ -1,0 +1,17 @@
+{
+  "name": "Lunor",
+  "short_name": "Lunor",
+  "description": "A calm, local-first command center for every code repository on your machine.",
+  "start_url": "/landing",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050506",
+  "theme_color": "#050506",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

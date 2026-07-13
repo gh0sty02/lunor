@@ -5,17 +5,17 @@ import type {
 } from "@lunor/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { motion } from "framer-motion";
-import { HardDrive, Layers3, Trash2 } from "lucide-react";
-import type { ReactNode } from "react";
 import { useState } from "react";
+import type { ReactNode } from "react";
+import { ServerError } from "../App.js";
 import { api } from "../api/client.js";
+import { AnimatedCount, AnimatedSize } from "../components/AnimatedMetric.js";
 import { AppHeader } from "../components/AppHeader.js";
 import { DeleteDepsDialog } from "../components/DeleteDepsDialog.js";
-import { RepoCard } from "../components/RepoCard.js";
 import { ScanStrip } from "../components/ScanStrip.js";
 import { SidePanel } from "../components/SidePanel.js";
-import { fmtSize } from "../lib/format.js";
+import { cleanupStats } from "../lib/cleanupStats.js";
+import { fmtSize, rel } from "../lib/format.js";
 import { Onboarding } from "./Onboarding.js";
 
 export function Cleanup() {
@@ -29,85 +29,49 @@ export function Cleanup() {
   const summary = useQuery({
     queryKey: ["cleanup-summary"],
     queryFn: () => api<CleanupSummaryT>("/api/cleanup/summary"),
-    enabled: (folders.data?.length ?? 0) > 0,
+    enabled: Boolean(folders.data?.length),
   });
   const candidates = useQuery({
     queryKey: ["cleanup-candidates"],
     queryFn: () => api<CleanupCandidateT[]>("/api/cleanup/candidates"),
-    enabled: (folders.data?.length ?? 0) > 0,
+    enabled: Boolean(folders.data?.length),
   });
-
   if (folders.isLoading) return null;
-  if ((folders.data?.length ?? 0) === 0) return <Onboarding />;
-
-  const currentRepo =
-    candidates.data?.find((candidate) => candidate.repo.id === search.repo)
-      ?.repo ?? null;
-  const dialogCandidate = candidates.data?.find(
+  if (folders.isError) return <ServerError onRetry={() => folders.refetch()} />;
+  if (!folders.data?.length) return <Onboarding />;
+  const stats = cleanupStats(summary.data, candidates.data);
+  const ordered = [...(candidates.data ?? [])].sort(
+    (a, b) => (b.repo.depsSizeBytes ?? 0) - (a.repo.depsSizeBytes ?? 0),
+  );
+  const dialogCandidate = ordered.find(
     (candidate) => candidate.repo.id === dialogRepoId,
   );
-
+  const currentRepo =
+    ordered.find((candidate) => candidate.repo.id === search.repo)?.repo ??
+    null;
   return (
-    <main className="min-h-screen pb-12">
-      <AppHeader title="Cleanup" />
+    <main className="app-shell">
+      <AppHeader />
       <ScanStrip />
-      <section className="mx-auto max-w-[1400px] space-y-8 px-6 py-6">
-        <div className="grid gap-4 md:grid-cols-3">
-          <MetricCard
-            icon={<HardDrive size={15} />}
-            label="Repo size"
-            value={fmtSize(summary.data?.totalSizeBytes ?? null)}
-          />
-          <MetricCard
-            icon={<Layers3 size={15} />}
-            label="Dependency weight"
-            value={fmtSize(summary.data?.totalDepsBytes ?? null)}
-          />
-          <MetricCard
-            icon={<Trash2 size={15} />}
-            label="Candidates"
-            value={String(summary.data?.candidateCount ?? 0)}
-          />
-        </div>
-
-        <section className="space-y-3">
-          <div>
-            <h2 className="text-[13px] font-semibold leading-5">
-              Ranked candidates
-            </h2>
-            <p className="mt-1 text-xs" style={{ color: "var(--text-2)" }}>
-              Review stale repos with sizable dependency folders before deleting
-              anything from disk.
-            </p>
+      <section className="cleanup-content">
+        <CleanupStats stats={stats} />
+        <section className="clean-list">
+          <div className="list-head">
+            <b>Ranked by reclaimable size</b> · stale repos with dependency
+            folders
           </div>
-          {(candidates.data ?? []).length === 0 ? (
-            <p
-              className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] p-8 text-center text-sm"
-              style={{ color: "var(--text-2)" }}
-            >
-              No cleanup candidates right now. Lunor will list stale repos with
-              sizable dependency folders here.
-            </p>
+          {ordered.length ? (
+            ordered.map((candidate) => (
+              <CleanupRow
+                key={candidate.repo.id}
+                candidate={candidate}
+                max={stats.largestCandidateBytes}
+                onOpen={() => navigate({ search: { repo: candidate.repo.id } })}
+                onClean={() => setDialogRepoId(candidate.repo.id)}
+              />
+            ))
           ) : (
-            <motion.div
-              layout
-              className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {(candidates.data ?? []).map((candidate) => (
-                <RepoCard
-                  key={candidate.repo.id}
-                  repo={candidate.repo}
-                  from="/cleanup"
-                  variant="cleanup"
-                  staleDays={candidate.staleDays}
-                  depFolderCount={candidate.depFolders.length}
-                  onClean={() => setDialogRepoId(candidate.repo.id)}
-                />
-              ))}
-            </motion.div>
+            <p className="empty-state">No cleanup candidates right now.</p>
           )}
         </section>
       </section>
@@ -135,25 +99,101 @@ export function Cleanup() {
   );
 }
 
-function MetricCard({
-  icon,
-  label,
-  value,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: string;
-}) {
+function CleanupStats({ stats }: { stats: ReturnType<typeof cleanupStats> }) {
   return (
-    <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] p-4">
-      <div
-        className="flex items-center gap-2 text-xs"
-        style={{ color: "var(--text-2)" }}
-      >
-        {icon}
-        {label}
+    <section className="stat-strip">
+      <Stat
+        value={<AnimatedSize value={stats.reclaimableBytes} />}
+        label="reclaimable now"
+        accent
+      />
+      <Stat
+        value={<AnimatedSize value={stats.totalSizeBytes} />}
+        label="indexed repos"
+      />
+      <Stat
+        value={<AnimatedSize value={stats.totalDepsBytes} />}
+        label="dependency weight"
+      />
+      <Stat
+        value={<AnimatedCount value={stats.candidateCount} />}
+        label="candidates"
+      />
+      <p className="stat-note">
+        Cleanup deletes regenerable dependency folders only. Source files and
+        Git history are never touched.
+      </p>
+    </section>
+  );
+}
+function Stat({
+  value,
+  label,
+  accent = false,
+}: { value: ReactNode; label: string; accent?: boolean }) {
+  return (
+    <div className="stat">
+      <span className={`stat-value mono ${accent ? "accent" : ""}`}>
+        {value}
+      </span>
+      <span className="stat-label">{label}</span>
+    </div>
+  );
+}
+function CleanupRow({
+  candidate,
+  max,
+  onOpen,
+  onClean,
+}: {
+  candidate: CleanupCandidateT;
+  max: number;
+  onOpen: () => void;
+  onClean: () => void;
+}) {
+  const size = candidate.repo.depsSizeBytes ?? 0;
+  const width = max ? Math.max(4, (size / max) * 100) : 0;
+  return (
+    <div
+      className="clean-row"
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") onOpen();
+      }}
+      role="button"
+      tabIndex={0}
+    >
+      <span className="status-dot stale" aria-label="Stale" />
+      <div className="clean-repo">
+        <b>{candidate.repo.name}</b>
+        <span className="repo-path">{candidate.repo.path}</span>
       </div>
-      <p className="mt-3 text-2xl font-semibold">{value}</p>
+      <div className="clean-meta">
+        Stale · modified{" "}
+        {rel(candidate.repo.lastModifiedAt).replace(" ago", "")}
+      </div>
+      <div className="clean-size mono">
+        <AnimatedSize value={size} />
+      </div>
+      <div className="sizebar">
+        <span className="size-track">
+          <span style={{ width: `${width}%` }} />
+        </span>
+        <span className="mono">
+          <AnimatedSize value={size} /> in {candidate.depFolders.length} folders
+          - {candidate.depFolders.map((folder) => folder.type).join(", ")}
+        </span>
+      </div>
+      <button
+        type="button"
+        className="btn btn-danger-ghost"
+        onClick={(event) => {
+          event.stopPropagation();
+          onClean();
+        }}
+      >
+        Clean <AnimatedSize value={size} />…
+      </button>
     </div>
   );
 }

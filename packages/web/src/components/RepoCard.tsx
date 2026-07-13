@@ -1,7 +1,7 @@
 import type { RepoT } from "@lunor/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Code2, Copy, FolderOpen, Star, Terminal, Trash2 } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import { api } from "../api/client.js";
@@ -9,10 +9,11 @@ import {
   activityLabel,
   fmtSize,
   rel,
+  repoPathContext,
   repoStateLabel,
-  shortPath,
 } from "../lib/format.js";
 import { useRepoAction } from "../lib/useRepoAction.js";
+import { AnimatedSize } from "./AnimatedMetric.js";
 import { toast } from "./Toaster.js";
 
 function dotColor(repo: RepoT) {
@@ -25,19 +26,20 @@ export function RepoCard({
   repo,
   from,
   variant = "default",
-  staleDays,
   depFolderCount,
   onClean,
+  pathContextRepos = [],
 }: {
   repo: RepoT;
   from: "/" | "/cleanup";
   variant?: "default" | "cleanup";
-  staleDays?: number;
   depFolderCount?: number;
   onClean?: () => void;
+  pathContextRepos?: Array<{ name: string; path: string }>;
 }) {
   const qc = useQueryClient();
   const navigate = useNavigate({ from });
+  const reduceMotion = useReducedMotion();
   const repoAction = useRepoAction(repo.id);
   const pin = useMutation({
     mutationFn: () =>
@@ -64,17 +66,21 @@ export function RepoCard({
   const depsClass = repo.depsSizeBytes === null ? "size-shimmer" : "";
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: contains nested interactive buttons, so a real <button> wrapper is invalid HTML
     <motion.div
       role="button"
       tabIndex={0}
       title={`Open ${repo.name}`}
       layout
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -1 }}
-      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      className="group flex min-h-[188px] w-full flex-col rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] p-4 text-left hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]"
+      initial={{
+        opacity: 0,
+        transform: reduceMotion ? "translateY(0)" : "translateY(8px)",
+      }}
+      animate={{ opacity: 1, transform: "translateY(0)" }}
+      whileHover={{
+        transform: reduceMotion ? "translateY(0)" : "translateY(-2px)",
+      }}
+      transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+      className="group flex min-h-[214px] w-full flex-col rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] p-4 text-left hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]"
       onClick={() =>
         navigate({ search: (search) => ({ ...search, repo: repo.id }) })
       }
@@ -121,7 +127,7 @@ export function RepoCard({
             style={{ color: "var(--text-3)" }}
             title={repo.path}
           >
-            {shortPath(repo.path)}
+            {repoPathContext(repo.path, repo.name, pathContextRepos)}
           </p>
         </div>
       </div>
@@ -131,26 +137,31 @@ export function RepoCard({
         style={{ color: "var(--text-2)" }}
       >
         <p className="font-mono">{rel(repo.lastModifiedAt)}</p>
-        <p className={`font-mono ${sizeClass}`}>{fmtSize(repo.sizeBytes)}</p>
-        <p className="font-mono">{repo.currentBranch ?? "branch unknown"}</p>
+        <p className={`font-mono ${sizeClass}`}>
+          <AnimatedSize value={repo.sizeBytes} />
+        </p>
+        {repo.currentBranch ? (
+          <p className="font-mono">{repo.currentBranch}</p>
+        ) : (
+          <p className="font-mono" style={{ color: "var(--text-3)" }}>
+            No branch
+          </p>
+        )}
         <p className={`font-mono ${depsClass}`}>
-          deps {fmtSize(repo.depsSizeBytes)}
+          <AnimatedSize value={repo.depsSizeBytes} prefix="deps " />
         </p>
       </div>
 
       {variant === "cleanup" ? (
         <div className="mt-4 border-t border-[var(--border)] pt-4">
           <p className="text-xs" style={{ color: "var(--text-2)" }}>
-            Stale for {staleDays ?? 0} days
-          </p>
-          <p className="mt-1 text-xs" style={{ color: "var(--text-2)" }}>
             {fmtSize(repo.depsSizeBytes)} in {depFolderCount ?? 0} dependency
             folders
           </p>
           <button
             type="button"
             title="Clean dependencies"
-            className="motion-press mt-3 inline-flex items-center rounded-md border border-[var(--border)] px-3 py-2 text-sm font-medium hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
+            className="motion-press mt-3 inline-flex h-9 w-full items-center justify-center rounded-md bg-[var(--accent)] px-3 text-[12px] font-medium text-[var(--bg)] hover:brightness-110"
             onClick={(event) => {
               event.stopPropagation();
               onClean?.();
@@ -161,7 +172,7 @@ export function RepoCard({
         </div>
       ) : null}
 
-      <div className="mt-auto flex flex-wrap gap-2 pt-4">
+      <div className="mt-auto grid grid-cols-4 gap-1 border-t border-[var(--border)] pt-3 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
         <CardAction
           icon={<Code2 size={13} />}
           label="Code"
@@ -230,9 +241,10 @@ function CardAction({
       type="button"
       title={label}
       aria-label={label}
-      whileTap={{ scale: 0.97 }}
+      whileTap={{ transform: "scale(0.97)" }}
       transition={{ duration: 0.12 }}
-      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
+      className="inline-flex min-h-12 flex-col items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[10px] font-medium leading-none hover:bg-[var(--surface-3)]"
+      style={{ color: "var(--text-2)" }}
       onClick={onClick}
     >
       {icon}

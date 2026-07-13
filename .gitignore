@@ -7,5 +7,5 @@ CLAUDE.md
 PRODUCT.md
 SEE
 .agents
-.claude
+.claude/settings.local.json
 .codex

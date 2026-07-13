@@ -1,259 +1,250 @@
 import type { ScanFolderT } from "@lunor/shared";
-import {
-  AlertTriangle,
-  Archive,
-  ChevronDown,
-  Clock3,
-  GitBranch,
-  HardDrive,
-  LayoutGrid,
-  Link2Off,
-  Moon,
-  Search,
-  Star,
-  Trash2,
-  X,
-} from "lucide-react";
-import type { ComponentType } from "react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { FolderMultiSelect } from "./FolderMultiSelect.js";
+import type { RefObject } from "react";
 
-const FILTERS = [
-  "all",
-  "pinned",
-  "recently-opened",
-  "recently-modified",
-  "stale",
-  "heavy",
-  "cleanup-candidates",
-  "archived",
-  "no-remote",
-  "dirty",
-  "missing",
-] as const;
-
+const FILTERS = ["all", "pinned", "stale", "dirty"] as const;
 const SORTS = [
   "recently-modified",
   "recently-opened",
   "size",
   "deps-size",
   "name",
-  "least-recently-opened",
-  "most-opened",
 ] as const;
-
-const LABELS: Record<
-  (typeof FILTERS)[number] | (typeof SORTS)[number],
-  string
-> = {
+const labels: Record<string, string> = {
   all: "All",
   pinned: "Pinned",
-  "recently-opened": "Recently opened",
-  "recently-modified": "Recently modified",
   stale: "Stale",
-  heavy: "Heavy",
-  "cleanup-candidates": "Cleanup candidates",
-  archived: "Archived",
-  "no-remote": "No remote",
   dirty: "Dirty",
-  missing: "Missing",
+  "recently-modified": "Recently modified",
+  "recently-opened": "Recently opened",
   size: "Repo size",
   "deps-size": "Dependency size",
   name: "Name",
-  "least-recently-opened": "Least opened",
-  "most-opened": "Most opened",
 };
-
-const PRIMARY_FILTERS = ["all", "pinned", "stale"] as const;
-
-const ICONS: Record<
-  (typeof FILTERS)[number],
-  ComponentType<{ size?: number }>
-> = {
-  all: LayoutGrid,
-  pinned: Star,
-  "recently-opened": Clock3,
-  "recently-modified": Clock3,
-  stale: Moon,
-  heavy: HardDrive,
-  "cleanup-candidates": Trash2,
-  archived: Archive,
-  "no-remote": Link2Off,
-  dirty: GitBranch,
-  missing: AlertTriangle,
-};
-
-function FilterOverflow({
-  filters,
-  active,
-  onChange,
-}: {
-  filters: readonly string[];
-  active: string;
-  onChange: (value: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const activeIsOverflow = filters.includes(active);
-
-  useEffect(() => {
-    if (!open) return;
-    const onClick = (event: MouseEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
-  }, [open]);
-
-  return (
-    <div className="relative" ref={containerRef}>
-      <button
-        type="button"
-        title={
-          activeIsOverflow
-            ? LABELS[active as keyof typeof LABELS]
-            : "More filters"
-        }
-        className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium"
-        style={{
-          borderColor: activeIsOverflow ? "var(--accent)" : "var(--border)",
-          background: activeIsOverflow ? "var(--accent-soft)" : "transparent",
-          color: activeIsOverflow ? "var(--text-1)" : "var(--text-2)",
-        }}
-        onClick={() => setOpen((value) => !value)}
-      >
-        {activeIsOverflow ? LABELS[active as keyof typeof LABELS] : "More"}
-        <ChevronDown size={13} />
-      </button>
-      {open ? (
-        <div className="menu-surface surface-pop absolute left-0 top-full z-20 mt-2 w-56 rounded-[10px] bg-[var(--surface-2)] p-1">
-          {filters.map((filter) => {
-            const Icon = ICONS[filter as keyof typeof ICONS];
-            return (
-              <button
-                key={filter}
-                type="button"
-                title={LABELS[filter as keyof typeof LABELS]}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs hover:bg-[var(--surface-3)]"
-                style={{
-                  color: filter === active ? "var(--text-1)" : "var(--text-2)",
-                }}
-                onClick={() => {
-                  onChange(filter);
-                  setOpen(false);
-                }}
-              >
-                <Icon size={13} />
-                {LABELS[filter as keyof typeof LABELS]}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
-    </div>
-  );
-}
 
 export function FilterBar({
   search,
-  folders,
+  folders: _folders,
+  inputRef,
+  view,
+  onViewChange,
   onSearchChange,
   onFilterChange,
   onSortChange,
-  onFolderChange,
+  onFolderChange: _onFolderChange,
 }: {
-  search: {
-    q: string;
-    filter: string;
-    sort: string;
-    folder: string;
-  };
+  search: { q: string; filter: string; sort: string; folder: string };
   folders: ScanFolderT[];
+  inputRef?: RefObject<HTMLInputElement | null>;
+  view: "list" | "grid";
+  onViewChange: (value: "list" | "grid") => void;
   onSearchChange: (value: string) => void;
   onFilterChange: (value: string) => void;
   onSortChange: (value: string) => void;
   onFolderChange: (value: string) => void;
 }) {
   return (
-    <section className="space-y-3">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="relative min-w-0 flex-1">
-          <Search
-            size={15}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
-            style={{ color: "var(--text-3)" }}
-          />
-          <input
-            id="repo-search"
-            value={search.q}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search repos, paths, notes"
-            className="w-full rounded-md border border-[var(--border)] bg-[var(--surface-2)] py-2.5 pl-10 pr-9 text-[13px] hover:border-[var(--border-strong)] focus:border-[var(--accent)]"
-          />
-          {search.q ? (
-            <button
-              type="button"
-              aria-label="Clear search"
-              title="Clear search"
-              className="absolute right-2 top-1/2 rounded p-1 -translate-y-1/2 hover:bg-[var(--surface-3)]"
-              onClick={() => onSearchChange("")}
-            >
-              <X size={14} style={{ color: "var(--text-2)" }} />
-            </button>
-          ) : null}
-        </div>
-        <div className="flex gap-2">
-          <FolderMultiSelect
-            folders={folders}
-            value={search.folder}
-            onChange={onFolderChange}
-          />
-          <select
-            value={search.sort}
-            onChange={(event) => onSortChange(event.target.value)}
-            className="rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-[13px] hover:border-[var(--border-strong)]"
+    <section className="toolbar">
+      <label className="search-box">
+        <Search size={14} aria-hidden="true" />
+        <input
+          ref={inputRef}
+          value={search.q}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="Search repos, paths, notes"
+          aria-label="Search repositories"
+        />
+        {search.q ? (
+          <button
+            type="button"
+            aria-label="Clear search"
+            title="Clear search"
+            onClick={() => onSearchChange("")}
           >
-            {SORTS.map((sort) => (
-              <option key={sort} value={sort}>
-                {LABELS[sort]}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {PRIMARY_FILTERS.map((filter) => {
-          const Icon = ICONS[filter];
-          const active = filter === search.filter;
-          return (
+            <X size={13} />
+          </button>
+        ) : (
+          <kbd>/</kbd>
+        )}
+      </label>
+      <fieldset className="segmented" aria-label="Repository filters">
+        {FILTERS.map((filter) => (
+          <button
+            key={filter}
+            type="button"
+            aria-pressed={search.filter === filter}
+            className={search.filter === filter ? "active" : ""}
+            onClick={() => onFilterChange(filter)}
+          >
+            {labels[filter]}
+          </button>
+        ))}
+      </fieldset>
+      <div className="toolbar-spacer" />
+      <SortDropdown value={search.sort} onChange={onSortChange} />
+      <fieldset className="segmented view-toggle" aria-label="Repository view">
+        <button
+          type="button"
+          aria-label="List view"
+          aria-pressed={view === "list"}
+          className={view === "list" ? "active" : ""}
+          onClick={() => onViewChange("list")}
+        >
+          <ListIcon />
+        </button>
+        <button
+          type="button"
+          aria-label="Grid view"
+          aria-pressed={view === "grid"}
+          className={view === "grid" ? "active" : ""}
+          onClick={() => onViewChange("grid")}
+        >
+          <GridIcon />
+        </button>
+      </fieldset>
+    </section>
+  );
+}
+
+function SortDropdown({
+  value,
+  onChange,
+}: { value: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const selectedIndex = Math.max(
+    0,
+    SORTS.indexOf(value as (typeof SORTS)[number]),
+  );
+  const [highlighted, setHighlighted] = useState(selectedIndex);
+  const close = (restore = true) => {
+    setOpen(false);
+    if (restore) triggerRef.current?.focus();
+  };
+  const openMenu = () => {
+    const next = triggerRef.current?.getBoundingClientRect();
+    if (next) setRect(next);
+    setHighlighted(selectedIndex);
+    setOpen(true);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: close is intentionally recreated with the current trigger ref.
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current?.focus();
+    const outside = (event: MouseEvent) => {
+      if (
+        !menuRef.current?.contains(event.target as Node) &&
+        !triggerRef.current?.contains(event.target as Node)
+      )
+        close(false);
+    };
+    document.addEventListener("mousedown", outside);
+    return () => document.removeEventListener("mousedown", outside);
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const reposition = () => {
+      const next = triggerRef.current?.getBoundingClientRect();
+      if (next) setRect(next);
+    };
+    window.addEventListener("resize", reposition);
+    return () => window.removeEventListener("resize", reposition);
+  }, [open]);
+  return (
+    <div className="sort-dropdown">
+      <span className="sort-prefix">Sort</span>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="sort-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => (open ? close() : openMenu())}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            open ? close() : openMenu();
+          }
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            open
+              ? setHighlighted((index) => Math.min(index + 1, SORTS.length - 1))
+              : openMenu();
+          }
+          if (event.key === "Escape" && open) close();
+        }}
+      >
+        <b>{labels[value] ?? labels["recently-modified"]}</b>
+        <ChevronDown size={13} className={open ? "rotated" : ""} />
+      </button>
+      {open && rect ? (
+        <div
+          ref={menuRef}
+          className="sort-menu"
+          role="listbox"
+          aria-label="Sort repositories"
+          style={{
+            top: rect.bottom + 6,
+            left: rect.left,
+            minWidth: Math.max(rect.width, 164),
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              setHighlighted((index) => Math.min(index + 1, SORTS.length - 1));
+            }
+            if (event.key === "ArrowUp") {
+              event.preventDefault();
+              setHighlighted((index) => Math.max(index - 1, 0));
+            }
+            if (event.key === "Enter") {
+              event.preventDefault();
+              onChange(SORTS[highlighted] ?? SORTS[0]);
+              close();
+            }
+            if (event.key === "Escape") close();
+          }}
+          tabIndex={-1}
+        >
+          {SORTS.map((sort, index) => (
             <button
-              key={filter}
+              key={sort}
               type="button"
-              aria-pressed={active}
-              title={LABELS[filter]}
-              onClick={() => onFilterChange(filter)}
-              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium"
-              style={{
-                borderColor: active ? "var(--accent)" : "var(--border)",
-                background: active ? "var(--accent-soft)" : "transparent",
-                color: active ? "var(--text-1)" : "var(--text-2)",
+              role="option"
+              aria-selected={sort === value}
+              className={
+                index === highlighted || sort === value ? "selected" : ""
+              }
+              onMouseEnter={() => setHighlighted(index)}
+              onClick={() => {
+                onChange(sort);
+                close();
               }}
             >
-              <Icon size={13} />
-              {LABELS[filter]}
+              {labels[sort]}
+              {sort === value ? <Check size={14} aria-hidden="true" /> : null}
             </button>
-          );
-        })}
-        <FilterOverflow
-          filters={FILTERS.filter(
-            (filter) => !PRIMARY_FILTERS.includes(filter as never),
-          )}
-          active={search.filter}
-          onChange={onFilterChange}
-        />
-      </div>
-    </section>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ListIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3 4h10M3 8h10M3 12h10" />
+    </svg>
+  );
+}
+function GridIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h4v4H9z" />
+    </svg>
   );
 }

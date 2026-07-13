@@ -1,0 +1,7 @@
+{
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm --filter @lunor/web build",
+  "outputDirectory": "packages/web/dist",
+  "redirects": [{ "source": "/", "destination": "/landing", "permanent": false }],
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}

@@ -54,6 +54,11 @@ export const ScanStatus = z.object({
   reposFound: z.number(),
   startedAt: z.string().nullable(),
   error: z.string().nullable(),
+  discoveryMs: z.number().nullable(),
+  sizingMs: z.number().nullable(),
+  elapsedMs: z.number().nullable(),
+  sizingDurations: z.record(z.number()),
+  warnings: z.array(z.string()),
 });
 
 export const ErrorEnvelope = z.object({

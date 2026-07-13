@@ -28,6 +28,9 @@ export const repos = sqliteTable("repos", {
   isPinned: integer("is_pinned").notNull().default(0),
   isArchived: integer("is_archived").notNull().default(0),
   isMissing: integer("is_missing").notNull().default(0),
+  rootMtimeMs: integer("root_mtime_ms"),
+  lockfileMtimeMs: integer("lockfile_mtime_ms"),
+  sizedAt: text("sized_at"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
@@ -40,6 +43,7 @@ export const dependencyFolders = sqliteTable("dependency_folders", {
   path: text("path").notNull(),
   type: text("type").notNull(),
   sizeBytes: integer("size_bytes"),
+  rootMtimeMs: integer("root_mtime_ms"),
   lastSeenAt: text("last_seen_at").notNull(),
 });
 

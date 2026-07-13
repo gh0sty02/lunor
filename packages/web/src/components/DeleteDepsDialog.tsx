@@ -1,9 +1,10 @@
 import type { DeleteDepsResultT, DepFolderT } from "@lunor/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, Trash2, TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
 import { api } from "../api/client.js";
 import { fmtSize } from "../lib/format.js";
+import { AnimatedSize } from "./AnimatedMetric.js";
 import { toast } from "./Toaster.js";
 
 export function DeleteDepsDialog({
@@ -65,15 +66,20 @@ export function DeleteDepsDialog({
         open
         aria-modal="true"
         aria-labelledby="delete-deps-title"
-        className="modal-surface surface-pop fixed left-1/2 top-1/2 z-50 m-0 max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-[10px] bg-[var(--surface-2)] p-6"
+        className="modal-surface surface-pop delete-modal fixed left-1/2 top-1/2 z-50 m-0 max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-[10px] bg-[var(--surface-2)] p-6"
       >
-        <h2 id="delete-deps-title" className="text-xl font-semibold">
-          Permanently delete dependencies
-        </h2>
-        <p className="mt-2 text-sm" style={{ color: "var(--text-2)" }}>
-          This removes regenerable dependency folders only. Source files stay on
-          disk.
-        </p>
+        <div className="delete-modal-heading">
+          <span className="delete-modal-icon" aria-hidden="true">
+            <TriangleAlert size={17} />
+          </span>
+          <div>
+            <h2 id="delete-deps-title">Permanently delete dependencies</h2>
+            <p>
+              Regenerable folders only. Source files and Git history stay on
+              disk.
+            </p>
+          </div>
+        </div>
         <ul className="mt-5 max-h-72 space-y-2 overflow-auto">
           {folders.map((folder) => (
             <li
@@ -92,35 +98,38 @@ export function DeleteDepsDialog({
             </li>
           ))}
         </ul>
-        <div className="mt-5 flex items-center justify-between rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] px-4 py-3">
-          <span className="text-sm" style={{ color: "var(--text-2)" }}>
-            Total
+        <div className="delete-modal-total">
+          <span>Total to delete</span>
+          <span className="font-mono">
+            <AnimatedSize value={total} />
           </span>
-          <span className="font-mono text-sm">{fmtSize(total)}</span>
         </div>
-        <div className="mt-6 flex justify-end gap-3">
+        <div className="delete-modal-actions">
           <button
             type="button"
             title="Cancel"
-            className="rounded-md border border-[var(--border)] px-4 py-2 text-sm hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
+            className="modal-secondary-action rounded-md border border-[var(--border)] px-4 py-2 text-sm hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
             onClick={onClose}
           >
             Cancel
           </button>
           <button
             type="button"
-            title={`Permanently delete ${fmtSize(total)}`}
-            className="inline-flex items-center gap-2 rounded-md bg-[var(--danger)] px-4 py-2 text-sm font-medium text-[#190d0d] disabled:opacity-60"
+            title="Confirm delete"
+            className="modal-danger-action inline-flex items-center gap-2 rounded-md px-3 py-2 text-[13px] font-semibold disabled:opacity-60"
             onClick={() => remove.mutate()}
             disabled={remove.isPending}
           >
             {remove.isPending ? (
               <>
                 <LoaderCircle size={14} className="animate-spin" />
-                Deleting
+                Clearing
               </>
             ) : (
-              `Permanently delete ${fmtSize(total)}`
+              <>
+                <Trash2 size={14} />
+                Confirm delete
+              </>
             )}
           </button>
         </div>
